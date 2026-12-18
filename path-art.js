@@ -25,8 +25,9 @@ export function curveStyle(region,start,end,bend,a,b){
   if(a==='bank')return {goal:.55,peak:-.44,terrace:-.24}[b]??bend;
   if(a==='peak'&&b==='tower'||a==='tower'&&b==='terrace')return bend*.42;
  }
- if(region===1)return 0;
- if(region===2)return bend*-.43;
+ // 유적·빙하 길도 직선 대신 살짝 휘게 해서 손으로 낸 오솔길처럼 보이게 해요.
+ if(region===1)return bend*.38;
+ if(region===2)return bend*-.8;
  if(region===3)return Math.sign(bend)*Math.min(1.22,Math.hypot(dx,dz)*.32);
  if(region===4)return Math.abs(dx)<.6||Math.abs(dz)<.6?0:bend*1.24;
  return bend;

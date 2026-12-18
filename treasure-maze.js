@@ -396,8 +396,33 @@ export function makeTreasureMaze(root,{sound,placeSound}){
     attr.setY(i,terrainHeight(x)-.055-Math.max(0,rim-1)*.20);
   }
   grass.computeVertexNormals();
+  grass.setAttribute('color',new T.Float32BufferAttribute(new Float32Array(attr.count*3).fill(1),3));
   turf.push(object(grass,0x83b766,1.15,0,-1.15));
+  turf[0].material.vertexColors=true;
+  // 땅에 큰 얼룩(밝은 풀밭·짙은 웅덩이)과 가장자리 그늘을 넣어 한 가지 색으로 칠한 느낌을 없애요.
+  function shadeGround(stageIndex,region){
+    const col=grass.attributes.color,ox=stageIndex*1.7,oz=stageIndex*2.3;
+    const warm=[[1.04,1.02,.92],[1.05,1,.9],[.97,1,1.05],[1.06,.97,.92],[1.02,.98,1.05]][region];
+    for(let i=0;i<attr.count;i++){
+      const x=attr.getX(i),z=attr.getZ(i);
+      const n=Math.sin(x*.55+ox)*Math.cos(z*.48-oz)*.5+Math.sin(x*1.3-z*.9+oz)*.3+Math.sin(x*2.7+z*2.1+ox*.5)*.12;
+      const edge=Math.max(Math.abs(x)/(grassW/2),Math.abs(z)/(grassD/2));
+      const shade=1+n*.2-Math.max(0,edge-.74)*.45;
+      const t=Math.max(0,n);
+      col.setXYZ(i,shade*(1+(warm[0]-1)*t),shade*(1+(warm[1]-1)*t),shade*(1+(warm[2]-1)*t));
+    }
+    col.needsUpdate=true;
+  }
   const pool=object(new T.PlaneGeometry(200,200),0x94b8ea,0,-.97,0);
+  {
+    // 판 바깥 바탕: 가운데는 밝고 멀어질수록 살짝 짙어지는 은은한 빛.
+    const c=document.createElement('canvas');c.width=c.height=256;
+    const g=c.getContext('2d'),grad=g.createRadialGradient(128,128,8,128,128,128);
+    grad.addColorStop(0,'#ffffff');grad.addColorStop(.07,'#ffffff');grad.addColorStop(.2,'#d6d6d6');grad.addColorStop(.45,'#b4b4b4');grad.addColorStop(1,'#a0a0a0');
+    g.fillStyle=grad;g.fillRect(0,0,256,256);
+    const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;
+    pool.material.map=tex;pool.material.needsUpdate=true;pool.receiveShadow=false;
+  }
   pool.rotation.x=-Math.PI/2;pool.castShadow=false;pool.receiveShadow=false;
   // Ground the terrain in diffuse shadows instead of a hard silhouette.
   const shadowCanvas=document.createElement('canvas');
@@ -467,13 +492,13 @@ export function makeTreasureMaze(root,{sound,placeSound}){
   const sets=[
     [0xf598b9,0xffc2d4,0x69ae64,0x37865b,0xfff3ac],
     [0xe9b552,0xf9d581,0x91aa53,0x547338,0xffefa2],
-    [0x92cffa,0xe9fbff,0x7ddcd6,0x457fa9,0xffffff],
-    [0xe76336,0xff9a54,0x944346,0x573947,0xffd55f],
-    [0xa082e3,0xdba7f1,0x40819a,0x304573,0xffdf76]
+    [0x92cffa,0xe9fbff,0x7ddcd6,0xe4f1fa,0xbfe6ff],
+    [0xe76336,0xff9a54,0x944346,0x6e5650,0xffb04a],
+    [0xa082e3,0xdba7f1,0x6f9a8e,0xa79fd6,0xffe7a8]
   ];
   const brush=new T.Object3D(),tint=new T.Color();
   const beds=[new T.SphereGeometry(1,9,6),new T.CylinderGeometry(.72,1,1,8),new T.DodecahedronGeometry(1)].map(geo=>{
-    const mesh=new T.InstancedMesh(geo,matte(0xffffff),1600);
+    const mesh=new T.InstancedMesh(geo,matte(0xffffff),1800);
     mesh.count=0;mesh.frustumCulled=false;mesh.castShadow=mesh.receiveShadow=true;
     scene.add(mesh);return mesh;
   });
@@ -486,9 +511,10 @@ export function makeTreasureMaze(root,{sound,placeSound}){
     const palette=sets[region];
     beds.forEach(m=>m.count=0);
     // Plant a canopy first, then fit flower drifts and pebbles into smaller gaps.
-    for(let i=0;i<860;i++){
+    // 나무를 먼저 충분히 심고(빈 땅이 많을수록 더 많이), 남은 틈에 꽃과 돌을 채워요.
+    for(let i=0;i<1500;i++){
       const x=random()*17.6-7.48,z=i<95?-7.95:random()*14.2-8.31;
-      const tree=i<430,r=tree?.235+random()*.43:.115+random()*.21;
+      const tree=i<900,r=tree?(i<430?.235+random()*.43:.2+random()*.28):.115+random()*.21;
       if(Math.abs(x)<1.46+r||x-r< -7.64||x+r>10.24||z-r< -8.54||z+r>6.24)continue;
       if(ranges.some(([a,b,,w],j)=>peaks[j].visible&&Math.hypot(a-x,b-z)<w+.32))continue;
       const y=terrainHeight(x),[u,v]=screen(new T.Vector3(x,y,z));
@@ -511,7 +537,7 @@ export function makeTreasureMaze(root,{sound,placeSound}){
           dab(0,x+.63*r*Math.sin(a),y+.5*r,z+.56*r*Math.cos(a),.265*r,.255*r,.27*r,palette[j%2?4:1]);
         }
       }
-      if(beds[0].count>1390)break;
+      if(beds[0].count>1560)break;
     }
     for(const m of beds){m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}
   }
@@ -1161,7 +1187,8 @@ export function makeTreasureMaze(root,{sound,placeSound}){
     // 판 옆면도 지역에 맞춰요: 흙, 사암, 얼음, 현무암, 궁전 석재.
     island.material.color.setHex([0xa95d54,0xb98a55,0x9cc3e2,0x4e3f3c,0x8a7fb8][chapter]);
     summit.material.color.setHex([0x669042,0xc29a58,0xe6f1fb,0x5e4c48,0x8f7fc4][chapter]);
-    for(const mesh of [water,waterLip])mesh.material.color.setHex([colors.water,0x169693,0x5cb5de,0xf04e18,0x4346a4][chapter]);
+    for(const mesh of [water,waterLip])mesh.material.color.setHex([colors.water,0x3f9e98,0x74bfe2,0xe8682c,0x6f83cf][chapter]);
+    shadeGround(Number(select.value),chapter);
     scene.background=skyFor(chapter);
     sun.color.set([0xffebd5,0xffd399,0xc3ebff,0xff9664,0xbfbaff][chapter]);
     made.forEach((edge,i)=>edge.cost=stage.costs?.[i]??routes[i][2]);
