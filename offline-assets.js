@@ -1,5 +1,5 @@
 const GAME_ASSETS = {
-  "version": "board-lumi-73",
+  "version": "board-lumi-74",
   "files": [
     "realm.js","realm.css","realm-wide.webp","realm-tall.webp",
     "district.webp","cape.svg","pouch.svg","district.css","lands.webp","trail.webp","town.webp","seasons.webp","jewels.webp","badges.webp","vendor/RoundedBoxGeometry.js","finishing.css",

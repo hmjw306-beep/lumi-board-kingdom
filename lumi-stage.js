@@ -65,7 +65,8 @@ export function stageActor(renderer){
    try{renderer.render(world,camera)}finally{renderer.setRenderTarget(null)}
    renderer.render(quad,camera);
   },
-  paint(p,yaw,name,phase,weight,camera,picture,scale=.83){
+  paint(p,yaw,name,phase,weight,camera,picture,scale=.83,onTop=false){
+   if(material.depthTest===onTop){material.depthTest=!onTop;material.needsUpdate=true}
    const texture = textures[clipAsset(name)];
    const {columns, rows, row, column} = artFrame(name, phase, yaw);
    const {lift, stretch} = bodyMotion(name, phase);

@@ -270,9 +270,9 @@ html body #activityView .puzzle-coach{
 #activityView .puzzle-coach p{margin:0;min-height:0;line-height:1.45}
 #activityView .puzzle-coach button{display:block;width:100%;min-width:0;white-space:normal}
 html body dialog:is(.stage-picker,.kingdom-build-picker)[open]{padding:14px;box-sizing:border-box;max-width:calc(100vw - 20px)}
-html body dialog:is(.stage-picker,.kingdom-build-picker) .menu-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 10px;padding:2px 0}
-html body dialog:is(.stage-picker,.kingdom-build-picker) .menu-heading h2{margin:0;font-size:19px}
-html body dialog:is(.stage-picker,.kingdom-build-picker) .menu-close{width:44px;min-height:44px;padding:0}
+html body dialog:is(.stage-picker,.kingdom-build-picker,.view-picker) .menu-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 10px;padding:2px 0}
+html body dialog:is(.stage-picker,.kingdom-build-picker,.view-picker) .menu-heading h2{margin:0;font-size:19px}
+html body dialog:is(.stage-picker,.kingdom-build-picker,.view-picker) .menu-close{width:44px;min-height:44px;padding:0}
 .kingdom-build-options,.stage-pictures{scrollbar-color:#a9bdd7 #e9f1fc}
 html body #activityView .terrain-maze .maze-waypoints .lumi-actor{z-index:10}
 html body #activityView .terrain-maze .maze-pin:not([data-mark=chest]){
@@ -303,3 +303,24 @@ html body #activityView .maze-pin[data-mark=chest]:not(.chest-ready){filter:none
 html body #activityView[data-game=maze] .terrain-maze .maze-pin[data-mark=chest]{
  width:44px;min-width:44px;height:44px;min-height:44px;padding:0;place-items:center;
 }
+
+/* Selectable footprints: large touch target with a soft pulsing ring over the 3D footprint. */
+html body #activityView .terrain-maze .maze-pin.world-foot{opacity:1;width:58px;height:58px;min-width:58px;min-height:58px;background:transparent!important;border:0!important;box-shadow:none!important}
+html body #activityView .terrain-maze .maze-pin.world-foot svg{display:none}
+html body #activityView .terrain-maze .maze-pin.world-foot::before{content:"";position:absolute;inset:6px;border-radius:50%;border:3px solid #fff6c8;box-shadow:0 0 10px 3px #ffd75ecc,inset 0 0 8px #ffd75e88;animation:lumiFootPulse 1.5s ease-in-out infinite;pointer-events:none}
+@keyframes lumiFootPulse{0%,100%{transform:scale(.9);opacity:.75}50%{transform:scale(1.08);opacity:1}}
+@media(prefers-reduced-motion:reduce){html body #activityView .terrain-maze .maze-pin.world-foot::before{animation:none}}
+html body #activityView .terrain-maze .maze-pin.maze-pin-active:not(.world-foot,[data-mark=chest]) svg{width:32px;height:32px;padding:5px;border-width:2px;box-shadow:0 0 10px 3px #ffd75ecc}
+
+/* Treasure burst shown over the chest in every view so the win moment reads clearly. */
+html body .maze-prize{translate:-50% -50%;display:grid;place-items:center;width:120px;height:120px;animation:none}
+html body .maze-prize::before{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,#fff8d0 0 18%,#ffd75eaa 34%,#ffd75e00 68%);animation:lumiBurst 1.8s ease-out both}
+html body .maze-prize::after{content:"";position:absolute;inset:-14px;border-radius:50%;background:repeating-conic-gradient(#ffe48a66 0 8deg,#ffe48a00 8deg 30deg);-webkit-mask:radial-gradient(circle,#0000 30%,#000 32% 60%,#0000 70%);mask:radial-gradient(circle,#0000 30%,#000 32% 60%,#0000 70%);animation:lumiRays 1.8s ease-out both}
+html body .maze-prize i{position:relative;z-index:1;width:44px;height:44px;animation:lumiGemRise 1.8s cubic-bezier(.2,.9,.3,1.2) both;filter:drop-shadow(0 0 8px #fff3a8)}
+@keyframes lumiBurst{0%{transform:scale(.2);opacity:0}25%{opacity:1}100%{transform:scale(1.25);opacity:0}}
+@keyframes lumiRays{0%{transform:scale(.3) rotate(0);opacity:0}30%{opacity:1}100%{transform:scale(1.2) rotate(50deg);opacity:0}}
+@keyframes lumiGemRise{0%{transform:translateY(18px) scale(.3);opacity:0}30%{transform:translateY(-34px) scale(1.15);opacity:1}75%{transform:translateY(-42px) scale(1)}100%{transform:translateY(-46px) scale(1);opacity:1}}
+@media(prefers-reduced-motion:reduce){html body .maze-prize::before,html body .maze-prize::after,html body .maze-prize i{animation:none}}
+/* Board-game Lumi panel buttons match the maze/memory panel: full width, stacked, easy to tap. */
+html body #gameView .coach .learning-strip{display:flex;flex-direction:column;align-items:stretch;gap:8px;margin-top:6px}
+html body #gameView .coach .learning-strip button:not([hidden]){width:100%;min-height:48px;font-size:14px;margin:0}

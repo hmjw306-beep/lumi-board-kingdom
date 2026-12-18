@@ -255,9 +255,10 @@ export function makeTreasureMaze(root,{sound,placeSound}){
     }
     if(live){
       if(avatar.dataset.clip!==name)avatar.dataset.clip=name;
-      actor.paint(position,yaw,name,phase,weight,camera,vista,1.245);
+      actor.paint(position,yaw,name,phase,weight,camera,vista,1.245,chestOpening||(done&&at===goalId()));
     }else sprite(avatar,name,phase,yaw);
   }
+  const CHEST_MS=1900;
   function tick(now){
     if(disposed)return;
     frame=requestAnimationFrame(tick);
@@ -275,7 +276,7 @@ export function makeTreasureMaze(root,{sound,placeSound}){
       if(document.hidden){chestStart=null;return}
       chestStart??=now;
       const elapsed=now-chestStart;
-      if(elapsed>=1250){chestOpening=false;celebration.hidden=true;finish(true);return}
+      if(elapsed>=CHEST_MS){chestOpening=false;celebration.hidden=true;finish(true);return}
       if(!flat&&!vista&&actor?.ready&&now-lastChestFrame>48){
         const t=Math.min(1,elapsed/1100);
         hinge.rotation.x=-1.42*Math.min(1,t*2.8);
@@ -284,7 +285,7 @@ export function makeTreasureMaze(root,{sound,placeSound}){
         prize.rotation.y=t*7;
         lastChestFrame=now;actor.cache(scene,camera);
       }
-      drawAvatar(goalApproach??node(at),'Celebrate',Math.min(.99,elapsed/1250));
+      drawAvatar(goalApproach??node(at),'Celebrate',Math.min(.99,elapsed/CHEST_MS));
       return;
     }
     if(travel){
@@ -537,6 +538,8 @@ export function makeTreasureMaze(root,{sound,placeSound}){
     if(plan===lastPlan)return;
     lastPlan=plan;
     const peak=node('peak');summit.position.set(peak.x,.65,peak.z);
+    // The overlook mound only appears when a route climbs it, so it never hides other paths.
+    summit.visible=stage.paths.some(i=>routes[i][0]==='peak'||routes[i][1]==='peak');
     const edges=activeEdges();
     for(const i of stage.paths){
       if([4,6,26].includes(i))continue;
@@ -621,7 +624,7 @@ export function makeTreasureMaze(root,{sound,placeSound}){
     done=true;
     chestStart=null;
     chestOpening=true;
-    if(flat||vista||!actor?.ready){celebration.hidden=false;plot(celebration,chestPoint());}
+    celebration.hidden=false;plot(celebration,chestPoint());
     draw();setChoices();
   }
   const bridgeTiles=[];
@@ -977,20 +980,24 @@ export function makeTreasureMaze(root,{sound,placeSound}){
   }
   // World-space footprints render with the map, behind the walking character.
   const footprintCanvas=document.createElement('canvas');
-  footprintCanvas.width=footprintCanvas.height=64;
+  footprintCanvas.width=footprintCanvas.height=128;
   const ink=footprintCanvas.getContext('2d');
-  ink.fillStyle='#254f3c';ink.shadowBlur=8;ink.shadowColor='#ffe781';
-  ink.beginPath();ink.arc(32,32,26,0,Math.PI*2);ink.fill();
-  ink.fillStyle='#fff2b6';ink.shadowBlur=0;
-  for(const [x,y,angle] of [[23,24,-.26],[40,36,.27]]){
-    ink.beginPath();ink.ellipse(x,y,5,9,angle,0,Math.PI*2);ink.fill();
-    ink.beginPath();ink.arc(x-2,y-11,3,0,Math.PI*2);ink.fill();
+  ink.scale(2,2);
+  const halo=ink.createRadialGradient(32,32,18,32,32,32);
+  halo.addColorStop(0,'#ffe78ccc');halo.addColorStop(1,'#ffe78c00');
+  ink.fillStyle=halo;ink.fillRect(0,0,64,64);
+  ink.fillStyle='#2f6b4f';ink.strokeStyle='#fff6c8';ink.lineWidth=3;
+  ink.beginPath();ink.arc(32,32,21,0,Math.PI*2);ink.fill();ink.stroke();
+  ink.fillStyle='#fff2b6';
+  for(const [x,y,angle] of [[25,27,-.26],[39,37,.27]]){
+    ink.beginPath();ink.ellipse(x,y,4.2,7.5,angle,0,Math.PI*2);ink.fill();
+    ink.beginPath();ink.arc(x-2,y-9.5,2.6,0,Math.PI*2);ink.fill();
   }
   const footMap=new T.CanvasTexture(footprintCanvas);footMap.colorSpace=T.SRGBColorSpace;
   const footMaterial=new T.SpriteMaterial({map:footMap,transparent:true,depthWrite:false,depthTest:false});
   const worldFeet=new Map();
   for(const id of Object.keys(pins)){
-    const foot=new T.Sprite(footMaterial);foot.visible=false;foot.scale.set(.47,.47,1);
+    const foot=new T.Sprite(footMaterial);foot.visible=false;foot.scale.set(1,1,1);
     scene.add(foot);worldFeet.set(id,foot);
   }
   function draw(position){
@@ -1103,7 +1110,7 @@ export function makeTreasureMaze(root,{sound,placeSound}){
     if(stage.limit&&spent+option.edge.cost>stage.limit){setStatus('이 길은 남은 걸음으로 갈 수 없어요');return}
     spent+=option.edge.cost;
     const curve=option.edge.curve;
-    const distance=id===goalId()?Math.max(.5,1-.52/curve.getLength()):1;
+    const distance=id===goalId()?Math.max(.45,1-.95/curve.getLength()):1;
     const pathPoint=u=>curve.getPointAt(option.forward?u*distance:1-u*distance);
     goalApproach=id===goalId()?pathPoint(1):undefined;
     if(!smooth()){arrive(id);return}
