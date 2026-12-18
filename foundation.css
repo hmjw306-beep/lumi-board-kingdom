@@ -324,3 +324,60 @@ html body .maze-prize i{position:relative;z-index:1;width:44px;height:44px;anima
 /* Board-game Lumi panel buttons match the maze/memory panel: full width, stacked, easy to tap. */
 html body #gameView .coach .learning-strip{display:flex;flex-direction:column;align-items:stretch;gap:8px;margin-top:6px}
 html body #gameView .coach .learning-strip button:not([hidden]){width:100%;min-height:48px;font-size:14px;margin:0}
+/* 보석 공방의 루미 칸도 미로처럼 오른쪽 칸에 놓아 머리말을 가리지 않게 해요. */
+html body #activityView[data-game=workshop] .activity-intro{position:static;transform:none;right:auto;padding:14px;border:1px solid var(--edge,#dbe3ef)}
+
+/* 보석 공방: 실제 보드게임과 같은 규칙 화면 */
+#activityView .sp-gem.g1{--gem-x:80%}#activityView .sp-gem.g2{--gem-x:60%}#activityView .sp-gem.g3{--gem-x:40%}
+html body #activityView .sp-gem.g0>i{background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22a%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23ffffff%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23b9d3f0%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath%20d%3D%22M14%2010h36l12%2016-30%2032L2%2026z%22%20fill%3D%22url%28%23a%29%22%20stroke%3D%22%238fa9c8%22%20stroke-width%3D%222%22/%3E%3Cpath%20d%3D%22M2%2026h60M14%2010l8%2016%2010-16%2010%2016%208-16M22%2026l10%2032%2010-32%22%20fill%3D%22none%22%20stroke%3D%22%239db6d4%22%20stroke-width%3D%221.6%22/%3E%3Cpath%20d%3D%22M16%2014l4%208%22%20stroke%3D%22%23fff%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E") center/contain no-repeat}
+html body #activityView .sp-gem.g4>i{background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cdefs%3E%3CradialGradient%20id%3D%22a%22%20cx%3D%22.35%22%20cy%3D%22.3%22%20r%3D%22.8%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%236b6b7a%22/%3E%3Cstop%20offset%3D%22.55%22%20stop-color%3D%22%2326262e%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%230c0c10%22/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath%20d%3D%22M32%204l22%2012v32L32%2060%2010%2048V16z%22%20fill%3D%22url%28%23a%29%22%20stroke%3D%22%23111%22%20stroke-width%3D%222%22/%3E%3Cpath%20d%3D%22M32%204v18M54%2016%2040%2026M10%2016l14%2010M24%2026h16l6%2014-14%2010-14-10z%22%20fill%3D%22none%22%20stroke%3D%22%2355556a%22%20stroke-width%3D%221.5%22/%3E%3Cpath%20d%3D%22M20%2014l6-4%22%20stroke%3D%22%23c8c8d8%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E") center/contain no-repeat}
+html body #activityView .sp-gem.g5>i{background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cdefs%3E%3CradialGradient%20id%3D%22a%22%20cx%3D%22.35%22%20cy%3D%22.3%22%20r%3D%22.9%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23fff3b0%22/%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23f2b630%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23b9780f%22/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%2228%22%20fill%3D%22url%28%23a%29%22%20stroke%3D%22%239a6208%22%20stroke-width%3D%222.5%22/%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%2221%22%20fill%3D%22none%22%20stroke%3D%22%23c98a14%22%20stroke-width%3D%222%22/%3E%3Cpath%20d%3D%22M32%2017l4.4%209%209.9%201.4-7.2%207%201.7%209.8L32%2039.6l-8.8%204.6%201.7-9.8-7.2-7%209.9-1.4z%22%20fill%3D%22%23fff0a8%22%20stroke%3D%22%23b77a10%22%20stroke-width%3D%221.5%22/%3E%3C/svg%3E") center/contain no-repeat}
+#activityView .sp-root .sp-rules ul{margin:6px 0;padding-left:18px;display:grid;gap:3px;font-size:14px;line-height:1.5}
+#activityView .sp-table{display:grid;gap:10px;color:#29384d}
+#activityView .sp-table h3{margin:0 0 6px;font-size:15px}
+#activityView .sp-table :is(.sp-nobles,.sp-market,.sp-bank,.sp-player,.sp-pending){background:#e9effa;border:1px solid #c3cee3;border-radius:16px;padding:10px}
+#activityView .sp-pending{background:#fff4d6!important;border-color:#e2b24f!important}
+#activityView .sp-noble-row{display:flex;gap:8px;flex-wrap:wrap}
+#activityView .sp-noble{flex:1 1 120px;display:grid;justify-items:center;gap:3px;padding:8px;border-radius:12px;background:linear-gradient(#fffaf0,#f3e3bf);border:2px solid #d9b46a;font-size:13px}
+#activityView .sp-noble strong{font-size:14px}
+#activityView .sp-cost{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 6px}
+html body #activityView .sp-table .mint>i{width:22px}
+html body #activityView .sp-table .mint b{font-size:13px;color:#29384d}
+#activityView .sp-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:6px}
+#activityView .sp-deck{display:grid;align-content:center;justify-items:center;gap:4px;border-radius:12px;padding:6px;color:#fff;text-align:center}
+#activityView .sp-deck.tier0{background:#3f8a5c}#activityView .sp-deck.tier1{background:#b88a24}#activityView .sp-deck.tier2{background:#3a5fa8}
+#activityView .sp-deck strong{font-size:22px;font-family:Georgia,serif}#activityView .sp-deck small{font-size:11px}
+html body #activityView .sp-deck button{font-size:11px;min-height:34px;padding:2px 4px;width:100%}
+#activityView .sp-card{display:flex;flex-direction:column;gap:3px;background:#fff;border:2px solid #c2cce2;border-radius:12px;padding:5px;min-width:0}
+#activityView .sp-card.empty{background:#dfe5f0;border-style:dashed}
+#activityView .sp-card.affordable{border-color:#2f9a6a;box-shadow:0 0 0 2px #8fe0b8}
+#activityView .sp-card h4{margin:0;font-size:12px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#activityView .sp-art{position:relative;border-radius:8px;width:100%;aspect-ratio:1.25}
+#activityView .sp-card-top{position:absolute;inset:0 0 auto 0;display:flex;justify-content:space-between;align-items:center;padding:3px 4px;background:#fffefae6;border-radius:8px 8px 0 0}
+#activityView .sp-card-top strong{font:800 20px Georgia,serif;color:#29384d;min-width:1ch}
+#activityView .sp-cost .mint.met b{color:#1f7a4d}
+#activityView .sp-need{margin:0;font-size:11px;text-align:center;color:#6a5a7c}#activityView .sp-need.ready{color:#1f7a4d;font-weight:800}
+#activityView .sp-actions{display:flex;gap:4px;flex-wrap:wrap}
+html body #activityView .sp-actions button{flex:1 1 0;min-height:38px;font-size:13px;padding:2px 6px}
+html body #activityView .sp-card .sp-actions button:first-child:enabled{background:#65518b;color:#fff}
+#activityView .sp-side{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:start}
+#activityView .sp-bank-gems{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+html body #activityView .sp-bank-gems button{position:relative;display:grid;justify-items:center;gap:2px;min-height:68px;padding:6px 2px;background:#f9fbff;border:1px solid #b4c4dd;border-radius:14px;color:#29384d}
+html body #activityView .sp-bank-gems button[aria-pressed=true]{background:#e3d8f7;border:2px solid #65518b}
+html body #activityView .sp-bank-gems button:disabled{opacity:.55}
+html body #activityView .sp-bank-gems .mint>i{width:34px}
+#activityView .sp-bank-gems small{font-size:11px}
+#activityView .sp-picked{position:absolute;top:2px;left:4px;font:800 13px sans-serif;color:#65518b;font-style:normal}
+#activityView .sp-hint,#activityView .sp-label{margin:6px 0 3px;font-size:12px;color:#55627a}
+#activityView .sp-player.active{border-color:#65518b;box-shadow:0 0 0 2px #cbbcf0}
+#activityView .sp-player .workshop-gems{display:flex;flex-wrap:wrap;gap:2px 8px}
+#activityView .sp-reserved{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#activityView .sp-back{display:grid;place-items:center;min-height:60px;border-radius:10px;background:#3a5fa8;color:#fff;font-size:11px}
+@media(max-width:900px){#activityView .sp-side{grid-template-columns:1fr 1fr}#activityView .sp-bank{grid-column:1/-1}}
+@media(max-width:600px){
+ #activityView .sp-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #activityView .sp-deck{grid-column:1/-1;grid-template-columns:auto auto 1fr;align-items:center}
+ #activityView .sp-side{grid-template-columns:1fr}
+}
+html body #activityView .sp-card-top :is(strong,.mint){position:static;background:transparent;box-shadow:none;padding:0}
+html body #activityView .sp-card-top strong:empty{visibility:hidden}

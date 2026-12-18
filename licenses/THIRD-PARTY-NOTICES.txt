@@ -734,3 +734,5 @@ Stockfish.js source: https://github.com/nmrugg/stockfish.js
 Stockfish engine source: https://github.com/official-stockfish/Stockfish
 
 Lumi UI icons adapted from Microsoft Fluent Emoji (MIT) via Iconify. See licenses/FLUENT.txt.
+
+Gem workshop card and noble values (90 development cards, 10 nobles) from filipmlynarski/splendor-ai (MIT License, Copyright (c) 2018 Filip Młynarski): https://github.com/filipmlynarski/splendor-ai

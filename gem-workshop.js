@@ -1,135 +1,206 @@
 import {preparePlacementSound,playPlacementSound} from './sound.js';
 import {slot} from './journey.js';
 import {showVictory,openResultSelect} from './victory.js';
-const gems=[
-  {name:'루비',symbol:'◆',color:'#fa858b'},
-  {name:'비취',symbol:'●',color:'#7fe0a7'},
-  {name:'사파이어',symbol:'⬟',color:'#8abfff'},
-  {name:'호박',symbol:'▲',color:'#ffd783'},
+
+// [단계, 점수, 보너스 색, 다이아몬드·사파이어·에메랄드·루비·오닉스 비용]
+const CARD_DATA=[[0,0,2,2,1,0,0,0],[0,0,0,0,0,0,2,1],[0,0,1,1,0,0,0,2],[0,0,4,0,0,2,1,0],[0,0,3,0,2,1,0,0],[0,0,2,0,0,0,3,0],[0,0,0,0,3,0,0,0],[0,0,1,0,0,0,0,3],[0,0,4,0,0,3,0,0],[0,0,3,3,0,0,0,0],[0,1,2,0,0,0,0,4],[0,1,0,0,0,4,0,0],[0,1,1,0,0,0,4,0],[0,1,4,0,4,0,0,0],[0,1,3,4,0,0,0,0],[0,0,2,1,1,0,1,1],[0,0,0,0,1,1,1,1],[0,0,1,1,0,1,1,1],[0,0,4,1,1,1,1,0],[0,0,3,1,1,1,0,1],[0,0,2,0,2,0,2,0],[0,0,0,0,2,0,0,2],[0,0,1,0,0,2,0,2],[0,0,4,2,0,2,0,0],[0,0,3,2,0,0,2,0],[0,0,2,1,3,1,0,0],[0,0,0,3,1,0,0,1],[0,0,1,0,1,3,1,0],[0,0,4,0,0,1,3,1],[0,0,3,1,0,0,1,3],[0,0,2,0,1,0,2,2],[0,0,0,0,2,2,0,1],[0,0,1,1,0,2,2,0],[0,0,4,2,2,0,1,0],[0,0,3,2,0,1,0,2],[0,0,2,1,1,0,1,2],[0,0,0,0,1,2,1,1],[0,0,1,1,0,1,2,1],[0,0,4,1,2,1,1,0],[0,0,3,2,1,1,0,1],[1,1,2,2,3,0,0,2],[1,1,0,0,0,3,2,2],[1,1,1,0,2,2,3,0],[1,1,4,3,2,2,0,0],[1,1,3,2,0,0,2,3],[1,1,2,3,0,2,3,0],[1,1,0,2,3,0,3,0],[1,1,1,0,2,3,0,3],[1,1,4,3,0,3,0,2],[1,1,3,0,3,0,2,3],[1,2,2,0,0,5,0,0],[1,2,0,0,0,0,5,0],[1,2,1,0,5,0,0,0],[1,2,4,5,0,0,0,0],[1,2,3,0,0,0,0,5],[1,2,2,4,2,0,0,1],[1,2,0,0,0,0,4,2],[1,2,1,2,0,1,1,4],[1,2,4,0,1,4,2,0],[1,2,3,1,4,2,0,0],[1,2,2,0,5,3,0,0],[1,2,0,0,0,0,5,3],[1,2,1,5,3,0,0,0],[1,2,4,0,0,5,3,0],[1,2,3,3,0,0,0,5],[1,3,2,0,0,6,0,0],[1,3,0,6,0,0,0,0],[1,3,1,0,6,0,0,0],[1,3,4,0,0,0,0,6],[1,3,3,0,0,0,6,0],[2,3,2,5,3,0,3,3],[2,3,0,0,3,3,5,3],[2,3,1,3,0,3,3,5],[2,3,4,3,3,5,3,0],[2,3,3,3,5,3,0,3],[2,4,2,0,7,0,0,0],[2,4,0,0,0,0,0,7],[2,4,1,7,0,0,0,0],[2,4,4,0,0,0,7,0],[2,4,3,0,0,7,0,0],[2,4,2,3,6,3,0,0],[2,4,0,3,0,0,3,6],[2,4,1,6,3,0,0,3],[2,4,4,0,0,3,6,3],[2,4,3,0,3,6,3,0],[2,5,2,0,7,3,0,0],[2,5,0,3,0,0,0,7],[2,5,1,7,3,0,0,0],[2,5,4,0,0,0,7,3],[2,5,3,0,0,7,3,0]];
+const NOBLE_DATA=[[0,4,4,0,0],[0,0,4,4,0],[0,0,0,4,4],[4,0,0,0,4],[4,4,0,0,0],[3,3,3,0,0],[0,3,3,3,0],[0,0,3,3,3],[3,0,0,3,3],[3,3,0,0,3]];
+
+// 실제 보드게임과 같은 2인 규칙: 보석 5색 4개씩 + 황금 5개, 단계별 카드 4장씩, 귀족 3명, 15점이면 그 라운드까지 마치고 끝나요.
+export const GEMS=[
+  {name:'다이아몬드',color:'#eef3fb'},
+  {name:'사파이어',color:'#2f62d8'},
+  {name:'에메랄드',color:'#1f9a5c'},
+  {name:'루비',color:'#d0243f'},
+  {name:'오닉스',color:'#2b2b33'},
+  {name:'황금',color:'#f2b630'},
 ];
+const GOLD=5, WIN=15, HAND_LIMIT=10, MAX_RESERVED=3, SHOWN=4, NOBLE_POINTS=3;
+const COLORS=[0,1,2,3,4];
 export const names=[
   ['꽃잎 반지','숲의 브로치','물방울 귀걸이','햇살 단추','딸기 펜던트','새싹 빗','별빛 단추','꿀빛 팔찌'],
   ['산호 목걸이','정원의 팔찌','호수의 왕관','해바라기 장식','벽난로 등불','잎사귀 왕홀','달빛 상자','황금 나침반'],
   ['여명의 왕관','숲의 보물함','하늘빛 왕홀','한낮의 등불','장미의 왕홀','봄의 관','바다의 등불','왕실의 해시계'],
 ];
-const recipes=[
-  [[0,1,1,0],[0,2,0,1]],
-  [[0,2,2,1],[1,0,3,2]],
-  [[2,3,2,1],[0,3,3,3]],
-];
-const goal=12, roundLimit=24, walletLimit=7;
-const empty=()=>[0,0,0,0];
-const total=pool=>pool.reduce((sum,count)=>sum+count,0);
-const label=index=>gems[index].name;
+const NOBLE_NAMES=['새벽 공작','호수 백작','장미 부인','별빛 기사','바람 남작','등불 후작','은방울 공주','숲의 왕자','종탑 영주','바다 여왕'];
 const levelNames=['입문','기본','도전'];
+const label=i=>GEMS[i].name;
+const total=list=>list.reduce((a,b)=>a+b,0);
 
+const CARDS=(()=>{
+  const seen=[[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0]];
+  return CARD_DATA.map(([tier,points,color,...cost],id)=>{
+    const art=tier*8+(color+5*seen[tier][color]++)%8;
+    return {id,tier,points,color,cost,art,name:names[tier][art%8]};
+  });
+})();
+const NOBLES=NOBLE_DATA.map((need,id)=>({id,need,points:NOBLE_POINTS,name:NOBLE_NAMES[id]}));
+const cardById=id=>CARDS[id];
+
+function shuffle(list,random){
+  for(let i=list.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[list[i],list[j]]=[list[j],list[i]]}
+  return list;
+}
 export function createWorkshop(random=Math.random){
-  const decks=names.map((tier,t)=>tier.map((name,i)=>{
-    const color=i%4, recipe=recipes[t][Math.floor(i/4)];
-    return {id:t*8+i,name,color,cost:recipe.map((_,g)=>recipe[(g-color+4)%4]),points:[i<4?0:1,i<4?2:3,i<4?4:5][t]};
-  }));
-  for(const deck of decks){
-    for(let i=deck.length-1;i>0;i--){
-      const j=Math.floor(random()*(i+1));
-      [deck[i],deck[j]]=[deck[j],deck[i]];
-    }
+  const decks=[0,1,2].map(t=>shuffle(CARDS.filter(c=>c.tier===t).map(c=>c.id),random));
+  const market=decks.map(deck=>Array.from({length:SHOWN},()=>deck.pop()??null));
+  const nobles=shuffle(NOBLES.map(n=>n.id),random).slice(0,3);
+  const player=()=>({tokens:[0,0,0,0,0,0],bonus:[0,0,0,0,0],points:0,cards:[],reserved:[],nobles:[]});
+  return {v:2,bank:[4,4,4,4,4,5],decks,market,nobles,players:[player(),player()],turn:0,round:1,
+    pending:null,ending:false,done:false,last:null};
+}
+// 필요한 보석: 보너스를 빼고, 모자라면 황금으로 채워요.
+export function bill(player,card){
+  const pay=[0,0,0,0,0,0];
+  for(const i of COLORS){
+    const need=Math.max(0,card.cost[i]-player.bonus[i]);
+    pay[i]=Math.min(need,player.tokens[i]);
+    pay[GOLD]+=need-pay[i];
   }
-  const market=decks.map(deck=>[deck.pop(),deck.pop()]);
-  const players=Array.from({length:2},()=>({tokens:empty(),discounts:empty(),points:0,reserved:null}));
-  return {players,market,decks,bank:[6,6,6,6],turn:0,round:1,done:false,last:null};
+  return pay;
 }
-export function payment(player,card){
-  return card.cost.map((cost,i)=>Math.max(0,cost-player.discounts[i]));
+export const affordable=(player,card)=>bill(player,card)[GOLD]<=player.tokens[GOLD];
+const shortfall=(player,card)=>Math.max(0,bill(player,card)[GOLD]-player.tokens[GOLD]);
+function combos(list,k){
+  if(!k)return [[]];
+  return list.flatMap((x,i)=>combos(list.slice(i+1),k-1).map(rest=>[x,...rest]));
 }
-function deficit(tokens,cost){
-  return total(cost.map((need,i)=>Math.max(0,need-tokens[i])));
-}
+const eligibleNobles=(state,player)=>state.nobles.filter(id=>NOBLES[id].need.every((n,i)=>player.bonus[i]>=n));
+
 export function workshopMoves(state){
   if(state.done)return [];
-  const player=state.players[state.turn], moves=[];
-  const cards=state.market.flat().filter(Boolean);
-  for(const card of [...cards,player.reserved].filter(Boolean)){
-    if(deficit(player.tokens,payment(player,card))===0)moves.push({kind:'buy',id:card.id});
-  }
-  if(!player.reserved)for(const card of cards)moves.push({kind:'reserve',id:card.id});
-  const available=state.bank.map((count,i)=>count?i:-1).filter(i=>i!==-1);
-  const room=walletLimit-total(player.tokens);
-  if(room>=2&&available.length>=2){
-    for(const a of available)for(const b of available)if(b>a)moves.push({kind:'collect',gems:[a,b]});
-  }else if(room>0){
-    for(const a of available)moves.push({kind:'collect',gems:[a]});
-  }else{
-    for(const a of available)for(let give=0;give<gems.length;give++){
-      if(a!==give&&player.tokens[give]>0)moves.push({kind:'trade',gems:[a],give});
-    }
+  const player=state.players[state.turn];
+  if(state.pending?.kind==='return')
+    return [0,1,2,3,4,5].filter(i=>player.tokens[i]>0).map(gem=>({kind:'return',gem}));
+  if(state.pending?.kind==='noble')
+    return state.pending.options.map(id=>({kind:'noble',id}));
+  const moves=[];
+  const open=COLORS.filter(i=>state.bank[i]>0);
+  for(const set of combos(open,Math.min(3,open.length)))if(set.length)moves.push({kind:'take',gems:set});
+  for(const i of COLORS)if(state.bank[i]>=4)moves.push({kind:'take',gems:[i,i]});
+  const shown=state.market.flat().filter(id=>id!=null);
+  for(const id of [...shown,...player.reserved])if(affordable(player,cardById(id)))moves.push({kind:'buy',id});
+  if(player.reserved.length<MAX_RESERVED){
+    for(const id of shown)moves.push({kind:'reserve',id});
+    for(const tier of [0,1,2])if(state.decks[tier].length)moves.push({kind:'reserve',deck:tier});
   }
   return moves.length?moves:[{kind:'pass'}];
 }
-const moveKey=({kind,id,gems,give})=>[kind,id,gems?.join(','),give].join(':');
-function findCard(state,move){
-  const reserved=state.players[state.turn].reserved;
-  return reserved?.id===move.id?reserved:state.market.flat().find(card=>card?.id===move.id);
+const moveKey=m=>[m.kind,m.id,m.deck,m.gem,m.gems?.join(',')].join(':');
+function refill(state,id){
+  for(const [tier,row] of state.market.entries()){
+    const at=row.indexOf(id);
+    if(at>=0){row[at]=state.decks[tier].pop()??null;return true}
+  }
+  return false;
+}
+function finishTurn(state){
+  const player=state.players[state.turn];
+  if(total(player.tokens)>HAND_LIMIT){state.pending={kind:'return'};return}
+  if(!state.pending||state.pending.kind==='return'){
+    const options=eligibleNobles(state,player);
+    state.pending=null;
+    if(options.length>1){state.pending={kind:'noble',options};return}
+    if(options.length===1)takeNoble(state,player,options[0]);
+  }
+  state.pending=null;
+  if(player.points>=WIN)state.ending=true;
+  if(state.turn===1){
+    if(state.ending)state.done=true;
+    else state.round++;
+  }
+  if(!state.done&&!workshopMoves({...state,turn:1-state.turn}).length)state.done=true;
+  state.turn=1-state.turn;
+}
+function takeNoble(state,player,id){
+  state.nobles=state.nobles.filter(n=>n!==id);
+  player.nobles.push(id);player.points+=NOBLE_POINTS;
+  state.lastNoble=id;
 }
 export function applyWorkshopMove(state,requested){
-  const move=workshopMoves(state).find(option=>moveKey(option)===moveKey(requested));
+  const move=workshopMoves(state).find(m=>moveKey(m)===moveKey(requested));
   if(!move)return false;
   const player=state.players[state.turn];
-  const card=findCard(state,move);
-  if(card){
-    if(player.reserved===card)player.reserved=null;
-    else for(const [tier,row] of state.market.entries()){
-      const slot=row.indexOf(card);
-      if(slot>=0)row[slot]=state.decks[tier].pop()??null;
-    }
-    if(move.kind==='buy'){
-      payment(player,card).forEach((cost,i)=>{player.tokens[i]-=cost;state.bank[i]+=cost});
-      (player.collection??=[]).push(card);
-      player.discounts[card.color]++;
-      player.points+=card.points;
-    }else player.reserved=card;
+  state.lastNoble=null;
+  if(move.kind==='return'){
+    player.tokens[move.gem]--;state.bank[move.gem]++;
+    (state.last.returned??=[]).push(move.gem);
+    if(total(player.tokens)>HAND_LIMIT)return true;
+    finishTurn(state);return true;
   }
-  if(move.kind==='trade'){player.tokens[move.give]--;state.bank[move.give]++}
-  for(const i of move.gems??[]){state.bank[i]--;player.tokens[i]++}
-  state.last={move,card};
-  if(state.turn===1){
-    state.done=state.players.some(p=>p.points>=goal)||state.round>=roundLimit;
-    if(!state.done)state.round++;
+  if(move.kind==='noble'){
+    takeNoble(state,player,move.id);
+    state.pending={kind:'done'};finishTurn(state);return true;
   }
-  state.turn=1-state.turn;
+  state.last={move,player:state.turn};
+  if(move.kind==='take')for(const i of move.gems){state.bank[i]--;player.tokens[i]++}
+  if(move.kind==='reserve'){
+    const id=move.deck!=null?state.decks[move.deck].pop():move.id;
+    if(move.deck==null)refill(state,id);
+    player.reserved.push(id);state.last.card=id;
+    if(state.bank[GOLD]>0){state.bank[GOLD]--;player.tokens[GOLD]++;state.last.gold=true}
+  }
+  if(move.kind==='buy'){
+    const card=cardById(move.id);
+    bill(player,card).forEach((n,i)=>{player.tokens[i]-=n;state.bank[i]+=n});
+    if(!refill(state,move.id))player.reserved=player.reserved.filter(id=>id!==move.id);
+    player.cards.push(move.id);player.bonus[card.color]++;player.points+=card.points;
+    state.last.card=move.id;
+  }
+  finishTurn(state);
   return true;
 }
+// 동점이면 산 카드가 적은 쪽이 이겨요.
+export function winner(state){
+  const [a,b]=state.players;
+  if(a.points!==b.points)return a.points>b.points?0:1;
+  if(a.cards.length!==b.cards.length)return a.cards.length<b.cards.length?0:1;
+  return -1;
+}
+
 export function chooseWorkshopMove(state,level,random=Math.random){
-  const player=state.players[state.turn], rival=state.players[1-state.turn];
-  const cards=[...state.market.flat(),player.reserved].filter(Boolean);
-  const plans=cards.map(card=>({card,cost:payment(player,card)}));
-  function planValue(tokens){
-    return Math.max(0,...plans.map(({card,cost})=>(2.5+card.points*.55)/(1+deficit(tokens,cost))));
-  }
-  const before=planValue(player.tokens);
+  const me=state.players[state.turn], rival=state.players[1-state.turn];
   const moves=workshopMoves(state);
-  function evaluate(move){
-    const card=findCard(state,move);
+  if(state.pending?.kind==='noble')return {move:moves[0],why:'귀족이 방문했어요.'};
+  if(state.pending?.kind==='return'){
+    const want=targets(me).slice(0,2);
+    const keep=i=>i===GOLD?9:want.reduce((s,{card})=>s+Math.max(0,card.cost[i]-me.bonus[i]),0);
+    return {move:moves.sort((a,b)=>keep(a.gem)-keep(b.gem))[0],why:'보석이 10개를 넘어서 덜 필요한 보석을 돌려줬어요.'};
+  }
+  function targets(p){
+    const ids=[...state.market.flat().filter(x=>x!=null),...p.reserved];
+    return ids.map(id=>{const card=cardById(id);const gap=shortfall(p,card);
+      const noble=state.nobles.some(n=>NOBLES[n].need[card.color]>p.bonus[card.color]);
+      return {card,gap,value:(card.points+(noble?1:0)+.8)/Math.pow(1+gap,1.5)}}).sort((a,b)=>b.value-a.value);
+  }
+  const plan=targets(me), goal=plan[0]?.card;
+  // 가장 가까운 카드 두 장의 가치를 합쳐 보석이 얼마나 쓸모 있는지 재요.
+  function outlook(p){const t=targets(p);return (t[0]?.value??0)+(t[1]?.value??0)*.5}
+  function score(move){
     if(move.kind==='buy'){
-      const future=plans.filter(plan=>plan.card.cost[card.color]>player.discounts[card.color]).length;
-      const completes=player.points+card.points>=goal;
-      return {score:4+card.points*(level===2?2.2:1.4)+future*.43+(completes?20:0),
-        why:card.points?'명성을 얻고 다음 구매에도 쓸 할인을 확보했어요.':'앞으로 여러 카드에 쓸 할인을 먼저 확보했어요.'};
+      const card=cardById(move.id);
+      const noble=state.nobles.some(n=>{const need=NOBLES[n].need;return need[card.color]>me.bonus[card.color]&&need.every((x,i)=>me.bonus[i]+(i===card.color)>=x)});
+      return {s:6+card.points*(level===2?3:2)+(noble?NOBLE_POINTS*3:0)+(me.points+card.points>=WIN?30:0),why:card.points?'점수를 얻고 할인 보너스도 챙겼어요.':'다음 카드를 싸게 살 보너스를 챙겼어요.'};
+    }
+    if(move.kind==='take'){
+      const tokens=me.tokens.slice();for(const i of move.gems)tokens[i]++;
+      const gain=outlook({...me,tokens})-outlook(me);
+      const over=Math.max(0,total(tokens)-HAND_LIMIT);
+      return {s:gain*12+move.gems.length*.15-over*4,why:goal?goal.name+'에 필요한 보석을 모았어요.':'보석을 모았어요.'};
     }
     if(move.kind==='reserve'){
-      const closes=deficit(player.tokens,payment(player,card));
-      const rivalCanBuy=deficit(rival.tokens,payment(rival,card))<=1;
-      return {score:level===2&&rivalCanBuy&&closes<=2?3.6+card.points*.65:0,
-        why:'다음에 살 수 있도록 시장에서 카드를 미리 확보했어요.'};
+      if(move.deck!=null)return {s:-1+(state.bank[GOLD]?0.5:0),why:'덮인 카드를 예약하고 황금을 받았어요.'};
+      const card=cardById(move.id);
+      const rivalWants=affordable(rival,card)&&card.points>=2;
+      return {s:(level===2&&rivalWants?4+card.points:0)+(card===goal&&shortfall(me,card)<=2?1.8:0)+(state.bank[GOLD]?.6:0)-me.reserved.length*.8,
+        why:rivalWants?'상대가 노리는 카드를 먼저 예약했어요.':'갖고 싶은 카드를 예약하고 황금을 받았어요.'};
     }
-    const next=player.tokens.slice();
-    if(move.kind==='trade')next[move.give]--;
-    for(const i of move.gems??[])next[i]++;
-    return {score:(move.gems?.length??0)*.65+(planValue(next)-before)*(level===2?4:2),
-      why:move.kind==='pass'?'시장과 보석 더미에 지금 할 수 있는 행동이 없어요.':'구매에 부족한 색을 채우고 다음 수를 준비했어요.'};
+    return {s:-9,why:'할 수 있는 행동이 없어 넘겼어요.'};
   }
-  return moves.map(move=>({...evaluate(move),move,noise:random()*(level===0?5:level===1?1.7:.2)}))
-    .sort((a,b)=>b.score+b.noise-a.score-a.noise)[0];
+  const noise=[4,1.2,.05][level]??1;
+  return moves.map(move=>{const {s,why}=score(move);return {move,why,v:s+random()*noise}}).sort((a,b)=>b.v-a.v)[0];
 }
+
 const make=(tag,text='',className='')=>{
   const node=document.createElement(tag);
   node.textContent=text;
@@ -142,245 +213,232 @@ function button(text,action,disabled=false){
   return node;
 }
 function coin(i,n){
-  const coin=make('span','','mint coin'+i);
-  coin.style.setProperty('--ink',gems[i].color);
-  coin.append(make('i',gems[i].symbol),make('b',String(n)));
-  coin.setAttribute('aria-label',label(i)+' '+n+'개');
-  return coin;
+  const c=make('span','','mint sp-gem g'+i);
+  c.append(make('i',''),make('b',String(n)));
+  c.setAttribute('aria-label',label(i)+' '+n+'개');
+  return c;
 }
-function gemList(counts,onlyPresent=false){
-  const list=make('div','','workshop-gems');
-  counts.forEach((count,i)=>{
-    if(onlyPresent&&!count)return;
-    list.append(coin(i,count));
-  });
-  if(!list.childNodes.length)list.append(make('span','보석 없이 구매 가능'));
-  return list;
+function gemRow(counts,{skipZero=false,colors=[0,1,2,3,4,5]}={}){
+  const row=make('div','','workshop-gems');
+  for(const i of colors){if(skipZero&&!counts[i])continue;row.append(coin(i,counts[i]))}
+  if(!row.childNodes.length)row.append(make('span','없음'));
+  return row;
 }
-function describe({move,card}){
+const artPosition=art=>(art%6*20)+'% '+(Math.floor(art/6)*100/3)+'%';
+function describe(last,state){
+  if(!last)return '';
+  const {move}=last;
+  const card=last.card!=null?cardById(last.card):null;
+  if(move.kind==='take')return move.gems.length===2&&move.gems[0]===move.gems[1]?label(move.gems[0])+' 2개 받기':move.gems.map(label).join('·')+' 받기';
   if(move.kind==='buy')return card.name+' 구매';
-  if(move.kind==='reserve')return card.name+' 예약';
-  if(move.kind==='pass')return '패스';
-  const collect=move.gems.map(label).join('·');
-  return move.kind==='trade'?label(move.give)+'을 돌려주고 '+collect+' 받기':collect+' 받기';
+  if(move.kind==='reserve')return (move.deck!=null?(['Ⅰ','Ⅱ','Ⅲ'][move.deck]+' 덮인 카드'):card.name)+' 예약'+(last.gold?' · 황금 1개':'');
+  return '넘기기';
 }
+const RULES=[
+  '내 차례에는 아래 네 가지 중 하나만 해요.',
+  '① 서로 다른 색 보석 3개 받기',
+  '② 같은 색 보석 2개 받기 (그 색이 4개 이상 남았을 때만)',
+  '③ 카드 1장 예약하고 황금 1개 받기 (예약은 3장까지, 덮인 카드도 예약할 수 있어요)',
+  '④ 펼친 카드나 예약한 카드 구매하기 (황금은 어떤 색이든 대신 낼 수 있어요)',
+  '산 카드의 보석 그림은 영원한 할인이 돼요. 같은 색 보석을 하나 덜 내요.',
+  '보석은 10개까지만 가질 수 있어요. 넘으면 남는 만큼 돌려줘요.',
+  '귀족 타일에 적힌 할인 보너스를 다 모으면 귀족이 찾아와 3점을 줘요. 한 차례에 한 명만 와요.',
+  '누군가 15점이 되면 그 라운드를 마저 하고 끝나요. 점수가 같으면 카드를 적게 산 쪽이 이겨요.',
+];
+
 export function makeGemWorkshop(root){
   const save=slot('workshop');
-  let state, timer, level=0, selected=[], lastComputer='';
+  let state, timer, level=0, picked=[], lastComputer='';
   const tools=make('div','','activity-toolbar');
   const levelLabel=make('label','컴퓨터 난이도');
   const select=make('select');
   levelNames.forEach((name,i)=>select.add(new Option(name,i)));
   levelLabel.append(select);
-  tools.append(levelLabel,button('새 연습',()=>{
-    clearTimeout(timer);
-    level=Number(select.value);state=createWorkshop();selected=[];lastComputer='';render();
-  }));
-  const rules=make('details','','workshop-rules');
-  rules.append(make('summary','연습 규칙 보기'),make('p','매 차례 보석 받기, 카드 구매, 카드 예약 중 한 가지를 하세요. 보석은 서로 다른 색으로 2개까지 받으며, 7개를 모으면 다른 색과 1개를 바꿀 수 있어요. 구매한 카드의 색은 그 색 보석 비용을 계속 1개씩 줄여 줘요. 예약 카드는 1장까지 보관할 수 있어요. 명성 12점에 닿거나 24라운드가 끝나면, 같은 횟수만큼 행동한 뒤 점수가 높은 쪽이 이겨요.'));
-  const status=make('p','','activity-status');
-  status.setAttribute('role','status');
-  const computer=make('p','','workshop-computer');
-  computer.setAttribute('aria-live','polite');
-  const table=make('div','','workshop-table');
+  const fresh=()=>{clearTimeout(timer);level=Number(select.value);state=createWorkshop();picked=[];lastComputer='';render()};
+  tools.append(levelLabel,button('새 게임',fresh));
+  const rules=make('details','','workshop-rules sp-rules');
+  rules.append(make('summary','규칙 보기'));
+  const list=make('ul');RULES.forEach(r=>list.append(make('li',r)));rules.append(list);
+  const status=make('p','','activity-status');status.setAttribute('role','status');
+  const computer=make('p','','workshop-computer');computer.setAttribute('aria-live','polite');
+  const table=make('div','','sp-table');
+  root.classList.add('sp-root');
   root.append(tools,rules,status,computer,table);
   const resume=save.read();
-  state=resume?.state??createWorkshop();
   level=resume?.level??0;select.value=String(level);
-  lastComputer=resume?.lastComputer??'';
+  const fits=resume?.state?.v===2;
+  state=fits?resume.state:createWorkshop();
+  lastComputer=fits?resume.lastComputer??'':'';
   select.onchange=()=>{level=Number(select.value);render()};
-  function act(move){
-    const player=state.turn;
-    const card=findCard(state,move);
-    const hand='.workshop-hand:nth-child('+(player+1)+')';
-    const bank='.workshop-bank';
-    const flights=[];
-    function lift(from,to){
-      const source=table.querySelector(from);
-      if(source)flights.push([source.cloneNode(true),source.getBoundingClientRect(),to]);
-    }
-    for(const i of move.gems??[])lift(bank+' .coin'+i,hand+' .coin'+i);
-    if(move.kind==='trade')lift(hand+' .coin'+move.give,bank+' .coin'+move.give);
-    if(card){
-      lift('[data-piece="'+card.id+'"]',move.kind==='reserve'&&!player?'.workshop-reserved':hand);
-      if(move.kind==='buy')payment(state.players[player],card).forEach((n,i)=>{
-        if(n)lift(hand+' .coin'+i,bank+' .coin'+i);
-      });
-    }
-    if(!applyWorkshopMove(state,move))return false;
-    if(document.getElementById('sound').checked)Promise.resolve(preparePlacementSound()).then(()=>playPlacementSound(card?'memory':'reversi')).catch(()=>{});
-    if(document.getElementById('motion').checked&&!matchMedia('(prefers-reduced-motion:reduce)').matches)
-      requestAnimationFrame(()=>flights.forEach(([node,rect,to],i)=>{
-        const target=table.querySelector(to)?.getBoundingClientRect();
-        if(!target||!root.isConnected)return;
-        node.setAttribute('aria-hidden','true');
-        node.inert=true;
-        Object.assign(node.style,{position:'fixed',width:rect.width+'px',height:rect.height+'px',top:rect.top+'px',left:rect.left+'px',zIndex:9000,pointerEvents:'none'});
-        document.body.append(node);
-        const x=target.left-rect.left+(target.width-rect.width)/2,y=target.top-rect.top+(target.height-rect.height)/2;
-        node.animate([{transform:'scale(1)'},{transform:'translate('+x/2+'px,'+(y/2-36)+'px) scale(1.12)'},{transform:'translate('+x+'px,'+y+'px) scale(.42)',opacity:.3}],
-          {duration:390,delay:i*45,easing:'ease-in-out',fill:'both'}).onfinish=()=>node.remove();
-      }));
-    return true;
+
+  function sound(card){
+    if(document.getElementById('sound')?.checked)Promise.resolve(preparePlacementSound()).then(()=>playPlacementSound(card?'memory':'reversi')).catch(()=>{});
   }
   function play(move){
-    if(state.turn!==0||!act(move))return;
-    selected=[];
+    if(state.turn!==0||state.done||!applyWorkshopMove(state,move))return;
+    sound(move.kind==='buy');picked=[];
     render();
-    schedule();
+    if(state.turn===1&&!state.done)schedule();
+    else if(state.done)finishGame();
   }
   function schedule(){
     timer=setTimeout(()=>{
+      if(state.done||state.turn!==1)return;
       const choice=chooseWorkshopMove(state,level);
-      if(!act(choice.move))return;
-      lastComputer='컴퓨터 · '+describe(state.last)+'. '+choice.why;
+      const begin=!state.pending;
+      if(!applyWorkshopMove(state,choice.move))return;
+      if(begin){lastComputer='컴퓨터 · '+describe(state.last,state)+'. '+choice.why;sound(choice.move.kind==='buy')}
+      if(state.lastNoble!=null)lastComputer+=' '+NOBLES[state.lastNoble].name+'이 컴퓨터를 찾아왔어요.';
       render();
-      if(state.done){
-        const [a,b]=state.players.map(p=>p.points);
-        showVictory({title:status.textContent,detail:'내 명성 '+a+' · 컴퓨터 '+b,kind:a===b?'draw':a>b?'win':'loss',
-          sound:document.getElementById('sound').checked,restartMatch:()=>tools.querySelector('button').click(),
-          changeDifficulty:()=>{tools.querySelector('button').click();openResultSelect(select)}});
-      }
-    },760);
+      if(state.done)finishGame();
+      else if(state.turn===1)schedule();
+    },state.pending?300:800);
   }
-  function renderCard(card,moves,reserved=false){
-    const box=make('article','','workshop-card');
-    box.dataset.piece=card.id;
-    const buy=moves.find(m=>m.kind==='buy'&&m.id===card.id);
-    const reserve=moves.find(m=>m.kind==='reserve'&&m.id===card.id);
-    const cost=payment(state.players[0],card);
-    const art=button('',()=>{
-      const dialog=make('dialog','','assay');
-      const close=button('닫기',()=>dialog.close());
-      const pay=button('구매',()=>{dialog.close();play(buy)},!buy);
-      const picture=art.cloneNode(true);
-      picture.disabled=true;
-      const need=cost.map((v,i)=>Math.max(0,v-state.players[0].tokens[i]));
-      dialog.append(picture,make('h3',card.name+(level>=2?' · 명성 '+card.points+'점':'')));
-      if(level>0)dialog.append(make('p','구매 후 '+label(card.color)+' 보석이 하나 덜 필요해요.'));
-      dialog.append(make('p','지금 필요한 보석'),gemList(cost,true));
-      if(total(need))dialog.append(make('p','부족한 토큰'),gemList(need,true));
-      dialog.append(pay);
-      if(!reserved)dialog.append(button('예약',()=>{dialog.close();play(reserve)},!reserve));
-      dialog.append(close);
-      dialog.onclose=()=>dialog.remove();
-      root.append(dialog);dialog.showModal();
-    });
-    art.className='jewel-art';
-    art.disabled=state.turn!==0||state.done;
-    art.setAttribute('aria-label',card.name+' 상세 보기');
-    art.style.backgroundPosition=(card.id%6*20)+'% '+(Math.floor(card.id/6)*100/3)+'%';
-    if(level>=2)art.append(make('strong','★ '+card.points));
-    if(level>=1)art.append(coin(card.color,'−1'));
-    box.classList.toggle('affordable',!!buy);
-    const actions=make('div','','workshop-actions');
-    actions.append(button('구매',()=>play(buy),!buy));
-    if(!reserved)actions.append(button('예약',()=>play(reserve),!reserve));
-    box.append(art,make('h4',card.name),gemList(cost,true),actions);
+  function finishGame(){
+    const w=winner(state);
+    const [a,b]=state.players;
+    showVictory({title:w===0?'내 승리!':w===1?'컴퓨터 승리':'무승부',
+      detail:'내 점수 '+a.points+' · 컴퓨터 '+b.points+(a.points===b.points?' (산 카드 '+a.cards.length+'장 · '+b.cards.length+'장)':''),
+      kind:w===0?'win':w===1?'loss':'draw',sound:document.getElementById('sound')?.checked,
+      restartMatch:fresh,changeDifficulty:()=>{fresh();openResultSelect(select)}});
+  }
+  function cardView(id,moves,{reserved=false,mine=true}={}){
+    const card=cardById(id);
+    const me=state.players[0];
+    const box=make('article','','sp-card tier'+card.tier);
+    const buy=moves.find(m=>m.kind==='buy'&&m.id===id);
+    const reserve=moves.find(m=>m.kind==='reserve'&&m.id===id);
+    box.classList.toggle('affordable',Boolean(buy));
+    const art=make('div','','jewel-art sp-art');
+    art.style.backgroundPosition=artPosition(card.art);
+    const top=make('div','','sp-card-top');
+    top.append(make('strong',card.points?String(card.points):''),coin(card.color,'+1'));
+    art.append(top);
+    const cost=make('div','','sp-cost');
+    for(const i of COLORS)if(card.cost[i]){
+      const c=coin(i,card.cost[i]);
+      if(mine&&me.bonus[i]+me.tokens[i]>=card.cost[i])c.classList.add('met');
+      cost.append(c);
+    }
+    box.append(art,make('h4',card.name),cost);
+    if(mine){
+      const gap=shortfall(me,card);
+      box.append(make('p',buy?'살 수 있어요':'보석 '+gap+'개 부족','sp-need'+(buy?' ready':'')));
+      const actions=make('div','','sp-actions');
+      actions.append(button('구매',()=>play(buy),!buy));
+      if(!reserved)actions.append(button('예약',()=>play(reserve),!reserve));
+      box.append(actions);
+    }
+    box.setAttribute('aria-label',card.name+' · '+card.points+'점 · '+label(card.color)+' 보너스 · 비용 '+COLORS.filter(i=>card.cost[i]).map(i=>label(i)+' '+card.cost[i]).join(', '));
     return box;
+  }
+  function nobleView(id){
+    const noble=NOBLES[id];
+    const tile=make('div','','sp-noble');
+    tile.append(make('strong','👑 3점'),make('span',noble.name));
+    const need=make('div','','sp-cost');
+    for(const i of COLORS)if(noble.need[i])need.append(coin(i,noble.need[i]));
+    tile.append(need);
+    tile.setAttribute('aria-label',noble.name+' · 할인 보너스 '+COLORS.filter(i=>noble.need[i]).map(i=>label(i)+' '+noble.need[i]).join(', ')+' 필요 · 3점');
+    return tile;
+  }
+  function playerView(p,i,moves){
+    const panel=make('section','','sp-player'+(state.turn===i&&!state.done?' active':''));
+    panel.append(make('h3',(i===0?'내 공방':'컴퓨터 공방')+' · '+p.points+' / '+WIN+'점'));
+    panel.append(make('p','보석 '+total(p.tokens)+' / '+HAND_LIMIT,'sp-label'),gemRow(p.tokens));
+    panel.append(make('p','할인 보너스 (산 카드 '+p.cards.length+'장)','sp-label'),gemRow([...p.bonus,0],{colors:COLORS}));
+    if(p.nobles.length)panel.append(make('p','귀족 '+p.nobles.map(n=>NOBLES[n].name).join(', '),'sp-label'));
+    if(p.reserved.length){
+      panel.append(make('p','예약 카드 '+p.reserved.length+' / '+MAX_RESERVED,'sp-label'));
+      const row=make('div','','sp-reserved');
+      for(const id of p.reserved){
+        if(i===0)row.append(cardView(id,moves,{reserved:true}));
+        else row.append(make('div','덮인 카드','sp-back'));
+      }
+      panel.append(row);
+    }
+    return panel;
+  }
+  function bankView(moves){
+    const bank=make('section','','sp-bank');
+    const mine=state.turn===0&&!state.done&&!state.pending;
+    bank.append(make('h3','보석 금고'));
+    const takes=moves.filter(m=>m.kind==='take');
+    const grid=make('div','','sp-bank-gems');
+    for(const i of [0,1,2,3,4,5]){
+      const count=picked.filter(g=>g===i).length;
+      const pick=button('',()=>{
+        if(count)picked=picked.filter(g=>g!==i);
+        else picked=[...picked,i];
+        render();
+      });
+      pick.append(coin(i,state.bank[i]),make('small',label(i)));
+      pick.dataset.gem=i;
+      pick.setAttribute('aria-pressed',String(Boolean(count)));
+      if(count)pick.append(make('em','×'+count,'sp-picked'));
+      const could=takes.some(m=>[...picked,i].every((g,k,arr)=>m.gems.filter(x=>x===g).length>=arr.filter(x=>x===g).length));
+      pick.disabled=!mine||i===GOLD||(!count&&!could);
+      if(i!==GOLD&&count===1&&takes.some(m=>m.gems.length===2&&m.gems[0]===i&&m.gems[1]===i)&&picked.length===1){
+        pick.onclick=()=>{picked=[i,i];render()};
+      }
+      grid.append(pick);
+    }
+    bank.append(grid);
+    if(mine){
+      const chosen=takes.find(m=>m.gems.length===picked.length&&m.gems.every((g,k)=>[...picked].sort()[k]===[...m.gems].sort()[k]));
+      const hint=picked.length?'고른 보석: '+picked.map(label).join(', '):'다른 색 3개, 또는 같은 색을 두 번 눌러 2개를 골라요.';
+      bank.append(make('p',hint,'sp-hint'));
+      const act=make('div','','sp-actions');
+      act.append(button('보석 받기',()=>play(chosen),!chosen),button('다시 고르기',()=>{picked=[];render()},!picked.length));
+      bank.append(act);
+    }
+    return bank;
   }
   function render(){
     save.write(state.done?null:{state,level,lastComputer});
     const [me,ai]=state.players;
-    const moves=state.turn===0?workshopMoves(state):[];
-    status.textContent=state.done?(me.points===ai.points?'무승부':me.points>ai.points?'내 승리!':'컴퓨터 승리')
-      :levelNames[level]+' · 라운드 '+state.round+' / '+roundLimit+' · '+(state.turn===0?'내 차례':'컴퓨터가 생각하고 있어요');
-    if(!state.done&&level===0&&state.turn===0)status.textContent+=' · '+(moves.some(m=>m.kind==='buy')?'구매가 켜진 카드를 골라 보세요':moves.some(m=>m.kind==='trade')?'필요한 보석으로 바꿔 보세요':selected.length?'서로 다른 토큰을 골라 받으세요':'카드 그림을 누르면 비용을 비교할 수 있어요');
-    computer.textContent=lastComputer;
-    computer.hidden=!lastComputer;
+    const moves=state.turn===0&&!state.done?workshopMoves(state):[];
+    status.textContent=state.done?'게임 끝 · 내 점수 '+me.points+' · 컴퓨터 '+ai.points
+      :levelNames[level]+' · 라운드 '+state.round+(state.ending?' (마지막 라운드)':'')+' · '+(state.turn===0?'내 차례':'컴퓨터 차례')+' · 내 점수 '+me.points+' / '+WIN+' · 컴퓨터 '+ai.points;
+    computer.textContent=lastComputer;computer.hidden=!lastComputer;
     table.replaceChildren();
-    const hands=make('div','','workshop-hands');
-    for(const [i,player] of state.players.entries()){
-      const panel=make('section','','workshop-hand');
-      panel.append(make('h3',(i===0?'내 공방':'컴퓨터 공방')+(level>=2?' · '+player.points+' / '+goal+'점':'')),
-        make('p','보유 보석 '+total(player.tokens)+' / '+walletLimit),gemList(player.tokens));
-      if(level>=1)panel.append(make('p','같은 색 카드를 살 때 아끼는 보석'),gemList(player.discounts));
-      if(i===1&&player.reserved)panel.append(make('p','예약 · '+player.reserved.name));
-      if(player.collection?.length){
-        const fan=make('div','','collection');
-        for(const card of player.collection){
-          const thumb=button('',()=>{
-            const d=make('dialog','','assay');
-            const art=thumb.cloneNode();
-            art.className='treasure-face';art.disabled=true;
-            d.append(art,make('h3',card.name+' · 명성 '+card.points+'점'),make('p',label(card.color)+' 영구 할인 +1'),button('닫기',()=>d.close()));
-            d.onclose=()=>d.remove();root.append(d);d.showModal();
-          });
-          thumb.className='treasure-face';
-          thumb.setAttribute('aria-label','구매한 '+card.name);
-          thumb.style.backgroundPosition=(card.id%6*20)+'% '+(Math.floor(card.id/6)*100/3)+'%';
-          fan.append(thumb);
-        }
-        panel.append(fan);
-      }
-      hands.append(panel);
+    if(state.turn===0&&state.pending?.kind==='return'){
+      const box=make('section','','sp-pending');
+      box.append(make('h3','보석이 10개를 넘었어요 · '+(total(me.tokens)-HAND_LIMIT)+'개 돌려줘요'));
+      const row=make('div','','sp-actions');
+      for(const m of moves)row.append(Object.assign(button(label(m.gem)+' 돌려주기',()=>play(m)),{}));
+      box.append(row);table.append(box);
     }
-    if(level===0){
-      const opponent=hands.children[1];
-      const more=make('details','','workshop-more');
-      more.append(make('summary','컴퓨터 공방과 점수'),
-        make('p','내 명성 '+me.points+'점 · 컴퓨터 '+ai.points+'점 (목표 '+goal+'점)'),opponent);
-      hands.append(more);
-      table.append(make('p','금고에서 보석을 모아요. 필요한 보석이 다 모이면 카드의 구매를 눌러요.','workshop-intro-steps'));
-    }else if(level===1){
-      const more=make('details','','workshop-more');
-      more.append(make('summary','명성 점수'),make('p','내 명성 '+me.points+'점 · 컴퓨터 '+ai.points+'점 (목표 '+goal+'점)'));
-      table.append(more);
+    if(state.turn===0&&state.pending?.kind==='noble'){
+      const box=make('section','','sp-pending');
+      box.append(make('h3','귀족 두 명이 오고 싶어 해요 · 한 명을 골라요'));
+      const row=make('div','','sp-actions');
+      for(const m of moves)row.append(button(NOBLES[m.id].name+' 맞이하기',()=>play(m)));
+      box.append(row);table.append(box);
     }
-    table.append(hands);
-    if(me.reserved){
-      const section=make('section','','workshop-reserved');
-      section.append(make('h3','내 예약 카드'),renderCard(me.reserved,moves,true));
-      table.append(section);
+    const nobles=make('section','','sp-nobles');
+    nobles.append(make('h3','귀족'));
+    const nrow=make('div','','sp-noble-row');
+    state.nobles.forEach(id=>nrow.append(nobleView(id)));
+    if(!state.nobles.length)nrow.append(make('p','모든 귀족이 떠났어요'));
+    nobles.append(nrow);
+    const market=make('section','','sp-market');
+    for(const tier of [2,1,0]){
+      const row=make('div','','sp-row tier'+tier);
+      const deck=make('div','','sp-deck tier'+tier);
+      const blind=moves.find(m=>m.kind==='reserve'&&m.deck===tier);
+      deck.append(make('strong',['Ⅰ','Ⅱ','Ⅲ'][tier]),make('small','남은 카드 '+state.decks[tier].length));
+      deck.append(button('덮인 카드 예약',()=>play(blind),!blind||Boolean(state.pending)));
+      row.append(deck);
+      for(const id of state.market[tier])row.append(id==null?make('div','','sp-card empty'):cardView(id,state.pending?[]:moves));
+      market.append(row);
     }
-    const bank=make('section','','workshop-bank');
-    bank.append(make('h3','토큰 금고'));
-    if(!state.done&&state.turn===0){
-      const collects=moves.filter(move=>move.kind==='collect');
-      const trades=moves.filter(move=>move.kind==='trade');
-      const actions=make('div','','workshop-actions');
-      if(collects.length){
-        const count=collects[0].gems.length;
-        const colors=[0,1,2,3];
-        for(const i of colors){
-          const checked=selected.includes(i);
-          const pick=button(label(i),()=>{
-            selected=checked?selected.filter(g=>g!==i):[...selected,i];
-            render();
-            table.querySelector('[data-gem="'+i+'"]')?.focus({preventScroll:true});
-          },!state.bank[i]||(!checked&&selected.length>=count));
-          pick.prepend(coin(i,state.bank[i]));
-          pick.dataset.gem=i;
-          pick.style.setProperty('--gem-color',gems[i].color);
-          pick.setAttribute('aria-pressed',String(checked));
-          actions.append(pick);
-        }
-        const confirmed=collects.find(move=>move.gems.length===selected.length&&move.gems.every(i=>selected.includes(i)));
-        actions.append(button('선택한 보석 받기',()=>play(confirmed),!confirmed));
-      }else if(trades.length){
-        bank.append(gemList(state.bank));
-        const exchange=make('select');
-        exchange.setAttribute('aria-label','바꿀 보석');
-        trades.forEach((move,i)=>exchange.add(new Option(label(move.give)+' → '+label(move.gems[0]),i)));
-        actions.append(exchange,button('보석 바꾸기',()=>play(trades[Number(exchange.value)])));
-      }else if(moves.some(move=>move.kind==='pass')){
-        actions.append(button('패스',()=>play({kind:'pass'})));
-      }
-      bank.append(actions);
-    }
-    if(state.done||state.turn===1)bank.append(gemList(state.bank));
-    table.append(bank);
-    state.market.forEach((row,tier)=>{
-      if(row.every(card=>!card))return;
-      const section=make('section','','workshop-market');
-      section.append(make('h3',['Ⅰ  소품','Ⅱ  장신구','Ⅲ  왕실 주문'][tier]+(level>=2?'  ·  덱 '+state.decks[tier].length:'')));
-      const shelf=make('div','','workshop-shelf');
-      row.filter(Boolean).forEach(card=>shelf.append(renderCard(card,moves)));
-      section.append(shelf);
-      table.append(section);
-    });
+    const side=make('div','','sp-side');
+    side.append(bankView(moves),playerView(me,0,state.pending?[]:moves),playerView(ai,1,[]));
+    table.append(nobles,market,side);
   }
   render();
-  if(state.turn===1)schedule();
+  if(state.done)finishGame();
+  else if(state.turn===1)schedule();
   return ()=>clearTimeout(timer);
 }

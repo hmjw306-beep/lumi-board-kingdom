@@ -171,10 +171,10 @@ function openActivity(id){
   const copy={
     maze:['길을 골라 보세요','빛나는 발자국을 눌러 루미를 옮겨요.'],
     memory:['같은 그림을 찾아요','카드 두 장을 뒤집어 보세요.'],
-    workshop:['보석으로 카드를 사요','필요한 색을 보고 보석을 모아요.'],
+    workshop:['보석을 모아 카드를 사요','카드 보너스와 귀족으로 15점을 먼저 모아요.'],
     reversi:['상대 돌을 뒤집어요','갇힌 상대 돌을 뒤집어요. 돌이 많으면 이겨요.']
   }[id];
-  if(id==='maze'||id==='memory')intro.classList.add('puzzle-coach');
+  if(id==='maze'||id==='memory'||id==='workshop')intro.classList.add('puzzle-coach');
   if(id!=='reversi')intro.append(el('h2',copy[0]));
   intro.append(el('p',copy[1]));
   if(id!=='reversi')intro.append(button('루미 안내 다시 듣기',()=>say(id)));
