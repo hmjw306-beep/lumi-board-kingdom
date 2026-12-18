@@ -269,7 +269,8 @@ export function makeGemWorkshop(root){
   const fits=resume?.state?.v===2;
   state=fits?resume.state:createWorkshop();
   lastComputer=fits?resume.lastComputer??'':'';
-  select.onchange=()=>{level=Number(select.value);render()};
+  // 난이도를 바꾸면 새 게임을 시작해요. 게임 중간에 단계를 바꿔 별을 받는 일을 막아요.
+  select.onchange=fresh;
 
   function sound(card){
     if(document.getElementById('sound')?.checked)Promise.resolve(preparePlacementSound()).then(()=>playPlacementSound(card?'memory':'reversi')).catch(()=>{});
@@ -300,7 +301,9 @@ export function makeGemWorkshop(root){
     showVictory({title:w===0?'내 승리!':w===1?'컴퓨터 승리':'무승부',
       detail:'내 점수 '+a.points+' · 컴퓨터 '+b.points+(a.points===b.points?' (산 카드 '+a.cards.length+'장 · '+b.cards.length+'장)':''),
       kind:w===0?'win':w===1?'loss':'draw',sound:document.getElementById('sound')?.checked,
-      restartMatch:fresh,changeDifficulty:()=>{fresh();openResultSelect(select)}});
+      restartMatch:fresh,changeDifficulty:()=>{fresh();openResultSelect(select)},
+      // 컴퓨터를 이기면 별 1개, 3점 차 이상 2개, 6점 차 이상 3개예요.
+      reward:{level:level+1,id:'workshop',stars:w===0?1+(a.points-b.points>=3)+(a.points-b.points>=6):0}});
   }
   function cardView(id,moves,{reserved=false,mine=true}={}){
     const card=cardById(id);

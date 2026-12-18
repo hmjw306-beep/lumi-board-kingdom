@@ -552,7 +552,7 @@ view.addEventListener('pointerup',e=>{
   boardPointers.delete(e.pointerId);
   const start=down;
   down=undefined;
-  if(practiceWaiting||busy||!start||start.id!==e.pointerId||Math.hypot(e.clientX-start.x,e.clientY-start.y)>(e.pointerType==='touch'?12:7))return;const p=flatMode?flatBoard.point(e.clientX,e.clientY):projectBoardPoint(e);if(!p)return;if(mode!=='chess'){if(!practiceMode&&boardLevels[mode]&&alternatives[mode].turn===2&&!alternatives[mode].scoring)return;playAlternative(p);return}if(chessLevel&&game.turn()==='b')return;const f=Math.floor(p.x+4),r=8-Math.floor(p.z+4);if(f<0||f>7||r<1||r>8)return;const s='abcdefgh'[f]+r;if(s===selected){clear();if(!practiceMode)status();$('moveInfo').textContent='기물 선택을 해제했어요.';return}if(selected){const candidate=game.moves({square:selected,verbose:true}).find(m=>m.to===s);if(candidate){if(candidate.isPromotion()){choosePromotion(selected,s);return}if(move(selected,s))return;if(chessCheckStep>=0)return}if(practiceMode==='chess'&&s!==selected&&game.get(s)?.color!==game.turn()){practiceMessage(activeChessExercise.retry??activeChessExercise.line);return}}select(s)});
+  if(practiceWaiting||busy||!start||start.id!==e.pointerId||Math.hypot(e.clientX-start.x,e.clientY-start.y)>(e.pointerType==='touch'?12:7))return;if(flatMode)drawFlatBoard(performance.now());const p=flatMode?flatBoard.point(e.clientX,e.clientY):projectBoardPoint(e);if(!p)return;if(mode!=='chess'){if(!practiceMode&&boardLevels[mode]&&alternatives[mode].turn===2&&!alternatives[mode].scoring)return;playAlternative(p);return}if(chessLevel&&game.turn()==='b')return;const f=Math.floor(p.x+4),r=8-Math.floor(p.z+4);if(f<0||f>7||r<1||r>8)return;const s='abcdefgh'[f]+r;if(s===selected){clear();if(!practiceMode)status();$('moveInfo').textContent='기물 선택을 해제했어요.';return}if(selected){const candidate=game.moves({square:selected,verbose:true}).find(m=>m.to===s);if(candidate){if(candidate.isPromotion()){choosePromotion(selected,s);return}if(move(selected,s))return;if(chessCheckStep>=0)return}if(practiceMode==='chess'&&s!==selected&&game.get(s)?.color!==game.turn()){practiceMessage(activeChessExercise.retry??activeChessExercise.line);return}}select(s)});
 const promotionDialog=$('promotionChoice');
 function choosePromotion(from,to){
   const position=game.fen();
@@ -960,7 +960,7 @@ function previewIntersection(e){
   clearGhost();
   const board=alternatives[mode];
   if(busy||practiceWaiting||board.scoring||board.winner||(!practiceMode&&boardLevels[mode]&&board.turn===2))return;
-  const p=flatMode?flatBoard.point(e.clientX,e.clientY):projectBoardPoint(e);
+  if(flatMode)drawFlatBoard(performance.now());const p=flatMode?flatBoard.point(e.clientX,e.clientY):projectBoardPoint(e);
   if(!p)return;
   const step=board.pointAt(1,0).x-board.pointAt(0,0).x;
   const target=hoverPoints.find(q=>Math.abs(q.x-p.x)<step/2&&Math.abs(q.z-p.z)<step*(mode==='go'?23.6/22:1)/2);

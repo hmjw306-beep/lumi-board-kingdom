@@ -499,8 +499,8 @@ document.addEventListener('adventure:activity',({detail:{id,level}})=>{
   openActivity(id);
   const select=id==='reversi'?area.querySelector('.activity-setup select'):area.querySelector('select');
   if(!select)return;
-  // 미로·짝맞추기는 0부터, 리버시는 레벨 숫자 그대로예요.
-  if(Number(select.value)===(id==='reversi'||id==='workshop'?level:level-1))return;
-  select.value=String(id==='reversi'||id==='workshop'?level:level-1);
+  // 미로·짝맞추기·보석 공방은 0부터, 리버시는 레벨 숫자 그대로예요.
+  if(Number(select.value)===(id==='reversi'?level:level-1))return;
+  select.value=String(id==='reversi'?level:level-1);
   select.dispatchEvent(new Event('change'));
 });

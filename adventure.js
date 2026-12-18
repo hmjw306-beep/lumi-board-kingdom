@@ -35,7 +35,7 @@ function nodesFor(game){
   ];
   if(game.type==='reversi')return LEVELS.map(level=>({kind:'activity',level,icon:String(level),
     title:'Lv.'+level+' 컴퓨터',desc:'리버시 Lv.'+level+' 컴퓨터를 이겨 봐요.'}));
-  if(game.type==='workshop')return ['입문','기본','도전'].map((title,level)=>({kind:'activity',level,icon:String(level+1),title,desc:'보석을 모아 공방 카드를 사 봐요.'}));
+  if(game.type==='workshop')return ['입문','기본','도전'].map((title,i)=>({kind:'activity',level:i+1,icon:String(i+1),title,desc:'컴퓨터 '+title+' 단계를 이기면 별을 받아요. 점수 차가 클수록 별이 늘어요.'}));
   if(game.type==='maze')return mazeStages.map((stage,i)=>({kind:'activity',level:i+1,icon:String(i+1),
     title:stage.name.replace(/^\d+\.\s*/,''),desc:stage.tip}));
   return Array.from({length:pairCounts.length},(_,i)=>({kind:'activity',level:i+1,icon:String(i+1),

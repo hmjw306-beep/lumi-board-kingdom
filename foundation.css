@@ -381,3 +381,9 @@ html body #activityView .sp-bank-gems .mint>i{width:34px}
 }
 html body #activityView .sp-card-top :is(strong,.mint){position:static;background:transparent;box-shadow:none;padding:0}
 html body #activityView .sp-card-top strong:empty{visibility:hidden}
+/* 내 왕국 빈 땅: 보이는 타원은 그대로 두고, 손가락으로 누르는 범위만 넓혀요(최소 약 44px). */
+html body #kingdomView .plot:not(.built)::before{content:"";position:absolute;left:50%;top:50%;width:max(100%,48px);height:max(100%,44px);transform:translate(-50%,-50%);border-radius:50%}
+/* 보석 공방 글씨·버튼을 아이 손과 눈에 맞게 조금 키워요. */
+html body #activityView .sp-deck button{min-height:42px;font-size:12px}
+#activityView .sp-deck small,#activityView .sp-need,#activityView .sp-bank-gems small{font-size:12px}
+#activityView .sp-card h4{font-size:13px}
