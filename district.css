@@ -1,0 +1,181 @@
+.go-choice:not([hidden]){display:flex;align-items:center;justify-content:center;gap:8px;font-size:16px;color:#243751;font-weight:700}
+.go-choice select{background:#f6fffa;color:#23483b;border:2px solid #85a778;border-radius:15px;min-height:44px;padding:5px}
+#viewport:is([data-district=chess],[data-district=go]){isolation:isolate;container-type:size;background:#cdd6e4!important}
+.district{display:none;position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden}
+:is([data-district=chess],[data-district=go])>.district{display:block}
+.district i{position:absolute;top:12%;width:min(18cqw,31cqh);aspect-ratio:1;background:url(district.webp) 0 0/200% 200%;filter:drop-shadow(-3px 5px 3px #34445c34)}
+.district i:first-child{left:-2%}
+.district i+i{right:-2%;background-position:100% 0}
+[data-district=chess] .district i:before{content:'';position:absolute;bottom:92%;left:49%;width:3%;height:25%;background:#cd914e;border-radius:80%}
+[data-district=chess] .district i+i:before{bottom:66%}
+[data-district=chess] .district i:after{content:'';position:absolute;left:51%;bottom:100%;height:16%;width:33%;border-radius:5% 35% 5% 25%;background:linear-gradient(115deg,#528abe,#addbf2,#5693bf);transform-origin:left;transform:scaleX(.57)}
+[data-district=chess] .district i+i:after{bottom:74%}
+[data-district=chess].played .district i:first-child:after{animation:bend 6s infinite}
+[data-district=chess].won .district i:after{animation:unfold 1.3s both}
+@keyframes bend{0%,87%,100%{transform:scaleX(1)}94%{transform:scaleX(.8) skewY(9deg)}}
+@keyframes unfold{from{transform:scaleX(.25)}to{transform:scaleX(1.22)}}
+[data-district=go] .district i{background-position:0 100%;top:17%;width:min(16cqw,24cqh)}
+[data-district=go] .district i+i{background-position:100% 100%;top:61%}
+[data-district=go] .district i:before{content:'';position:absolute;inset:-30% 4% -20%;border-radius:48%;box-shadow:inset 2px 2px 5px #568e96,0 0 0 4px #b3dad5;background:#8fc7c2;z-index:-1}
+[data-district=go] .district i{background-image:none}
+[data-district=go] .district i:after{content:'';position:absolute;inset:0;background:url(district.webp) 0 100%/200% 200%}
+[data-district=go] .district i+i:after{background-position:100% 100%;transform:scale(.82)}
+[data-district=go].won .district i+i:after{animation:bloom 1s both}
+@keyframes bloom{from{transform:scale(.45)}to{transform:scale(1.12)}}
+[data-district=go] .district i+i:before{animation:water 10s infinite}
+@keyframes water{0%,83%,100%{box-shadow:0 0 0 1px #b3dad5}95%{box-shadow:0 0 0 6px #b3dad5,0 0 0 8px #add1dd}}
+@container (max-aspect-ratio: 14/10){
+ .district i,[data-district=go] .district i{width:9cqw;top:1%}
+ [data-district=go] .district i+i{top:auto;bottom:2%}
+}
+@container (min-aspect-ratio: 14/10) and (max-aspect-ratio: 17/10){.district i,[data-district=go] .district i{width:13cqw}}
+@media(prefers-reduced-motion:reduce){.district i:after,.district i:before{animation:none!important}}
+#gameView[data-district=go] #moveInfo{color:#29384d}
+#gameView #viewport[data-district]{position:relative}
+#viewport[data-district=chess] .district i{top:17%}
+#viewport .district i:first-child{left:0}
+#viewport .district i+i{right:0}
+#viewport .district i:before{inset-inline:6%}
+#viewport[data-district=chess] .district i:before{left:49%}
+#gameView .coach-identity{position:relative}
+#gameView[data-district=chess] .coach-identity:after,#gameView[data-district=go] .coach-identity:after{content:'';position:absolute;width:56px;height:62px;left:0;top:50%;transform:translateY(-50%);background:center/contain no-repeat url('cape.svg');pointer-events:none}
+#gameView[data-district=go] .coach-identity:after{background-image:url('pouch.svg')}
+@container (max-aspect-ratio: 14/10){
+ #viewport[data-district=chess] .district i{top:4%}
+ #viewport[data-district=go] .district i{width:6cqw;top:3%}
+ #viewport[data-district=go] .district i+i{top:auto;bottom:3%}
+}
+@container (min-aspect-ratio: 14/10){
+ #viewport[data-district=go] .district i{left:max(0px,calc(50cqw - 67cqh));width:22cqh}
+ #viewport[data-district=go] .district i+i{left:auto;right:max(0px,calc(50cqw - 67cqh))}
+ #viewport[data-district=go] .district i:before{background:#8fc7c2;border-radius:55% 32% 32% 55%;inset:-32% 0 -32% 0;box-shadow:inset 4px 1px 7px #688f9866}
+ #viewport[data-district=go] .district i+i:before{border-radius:32% 55% 55% 32%}
+ #viewport[data-district=go] .district i:after{transform:translateX(-6%)}
+ #viewport[data-district=go] .district i+i:after{transform:translateX(6%) scale(.86)}
+}
+#matchSetup .menu-footer:has(#matchSizeBox:not([hidden])){flex-wrap:wrap}
+#matchSizeBox:not([hidden]){flex-basis:100%;margin-block:4px}
+#studySizeBox:not([hidden]){justify-content:start}
+/* The illustration has its own unmasked space between copy and Lumi. */
+#lobby #lobbyFeature:is([data-feature=chess],[data-feature=go]){
+ background:#cdd6e4;grid-template-columns:25% minmax(0,1fr) 18%;padding:clamp(12px,2vw,32px);gap:8px;align-items:center;min-height:clamp(260px,34vw,475px);
+}
+#lobby #lobbyFeature:is([data-feature=chess],[data-feature=go])::before{
+ position:static;transform:none;width:auto;max-height:none;aspect-ratio:auto;justify-self:stretch;-webkit-mask:none;grid-column:2;grid-row:1;align-self:stretch;opacity:1;mask:none;background:var(--cover) center/contain no-repeat;
+}
+#lobby #lobbyFeature:is([data-feature=chess],[data-feature=go])::after{display:none}
+#lobbyFeature:is([data-feature=chess],[data-feature=go]) .lobby-copy{grid-column:1;grid-row:1}
+#lobbyFeature:is([data-feature=chess],[data-feature=go]) .lobby-lumi{grid-column:3;grid-row:1;max-width:100%;min-width:0}
+#lobbyFeature:is([data-feature=chess],[data-feature=go]) .lobby-lumi img{max-width:100%;object-fit:contain}
+@media(max-width:740px){
+ #lobby #lobbyFeature:is([data-feature=chess],[data-feature=go]){grid-template-columns:1fr 30%;grid-template-rows:min(55vw,290px) auto}
+ #lobby #lobbyFeature:is([data-feature=chess],[data-feature=go])::before{grid-column:1/-1}
+ #lobbyFeature:is([data-feature=chess],[data-feature=go]) .lobby-copy{grid-row:2}
+ #lobbyFeature:is([data-feature=chess],[data-feature=go]) .lobby-lumi{grid-row:2;grid-column:2}
+}
+/* Flat boards use the identical dimensions for painting and hit testing. */
+#viewport[data-view=flat]:is([data-district=chess],[data-district=go]) .district i{
+ width:var(--ornament);left:1%;right:auto;top:18%;bottom:auto;
+}
+#viewport[data-view=flat]:is([data-district=chess],[data-district=go]) .district i+i{left:auto;right:1%}
+#viewport[data-view=flat][data-district=go] .district i+i{top:52%}
+#viewport[data-view=flat][data-gutter=top]:is([data-district=chess],[data-district=go]) .district i{top:calc(var(--ornament)*.2 + 3px)}
+#viewport[data-view=flat][data-district=go] .district i:before{inset:4% 6%;border-radius:45%;box-shadow:none;animation:none}
+#viewport[data-view=flat][data-district=go] .district i:after{transform:none}
+@media (max-width:740px) and (orientation:portrait){
+ body:not(.board-focus) #gameView #viewport[data-view=flat]:is([data-district=chess],[data-district=go]){
+   height:calc(clamp(330px,93vw,500px) + min(19vw,105px) + 6px);
+ }
+}
+/* 3D scenery is measured against the camera frustum, outside the playing grid. */
+#viewport:not([data-view=flat]):is([data-district=chess],[data-district=go])[data-props] .district i{
+ width:var(--prop-size);left:1%;right:auto;top:18%;bottom:auto;
+}
+#viewport:not([data-view=flat]):is([data-district=chess],[data-district=go])[data-props] .district i+i{left:auto;right:1%}
+#viewport:not([data-view=flat])[data-district=go][data-props=side] .district i+i{top:56%}
+#viewport:not([data-view=flat])[data-district=go][data-props] .district i:before{inset:0 4%;border-radius:46%}
+#viewport:not([data-view=flat]):is([data-district=chess],[data-district=go])[data-props=above] .district i{top:calc(var(--prop-size)*.2)}
+#viewport:not([data-view=flat])[data-district=chess].played:not(.won) .district i:first-child:after{animation:bend 1.2s both}
+#viewport:not([data-view=flat]).lean-stage .district i:before,
+#viewport:not([data-view=flat]).lean-stage .district i:after{animation:none!important}
+#viewport:not([data-view=flat]).lean-stage.won[data-district=chess] .district i:after{transform:scaleX(1.2)}
+#viewport:not([data-view=flat]):is([data-district=chess],[data-district=go]) .district{display:none!important}
+html[data-district=go] #viewPicker .view-choices button[aria-pressed=false]{background:#fafbfd!important;color:#36465b!important;border-color:#cbd7e4!important;box-shadow:none!important}
+html[data-district=go] #viewPicker .view-choices button[aria-pressed=true]{background:#5b4e86!important;color:white!important;border-color:#4d4276!important}
+#activityView .garden-host{position:relative;overflow:visible}
+#activityView .garden-host .reversi-board{margin-top:var(--sky-room,0px)!important;opacity:0}
+#activityView .garden-host .garden3d{position:absolute;pointer-events:none;max-width:none;display:block}
+/* Leave the five blooms visible before the 3D board is covered. */
+@media(prefers-reduced-motion:no-preference){
+ html[data-district=gomoku]:has(#gameView:not([hidden]) #viewport:not([data-view=flat])) .victory[open]:not([data-result=draw]),
+ html[data-district=gomoku]:has(#gameView:not([hidden]) #viewport:not([data-view=flat])) .victory[open]:not([data-result=draw])::backdrop{
+   animation:gardenFinish .8s both
+ }
+ @keyframes gardenFinish{0%,76%{opacity:0;pointer-events:none}100%{opacity:1}}
+}
+/* One view control for all five tables. */
+#gameView #chessViews,#viewPicker #player{display:none!important}
+html body #gameView #viewPickerOpen{display:inline-flex!important;align-items:center;justify-content:center}
+html body #viewPicker .view-choices{grid-template-columns:repeat(3,minmax(0,1fr))}
+html body #viewPicker .view-choices button[aria-pressed=false]{background:#fafbfd!important;color:#36465b!important;border-color:#cbd7e4!important;box-shadow:none!important}
+html body #viewPicker .view-choices button[aria-pressed=true]{background:#5b4e86!important;color:white!important;border-color:#4d4276!important}
+#activityView[data-game=reversi] #activityContent{display:grid;grid-template-columns:minmax(0,1fr) clamp(198px,21vw,268px);gap:12px;align-items:start}
+#activityView[data-game=reversi] .activity-intro{grid-area:1/2;display:grid;gap:14px;margin:0;padding:16px}
+#activityView[data-game=reversi] .activity-intro p{line-height:1.55}
+#activityView[data-game=reversi] .activity-body{grid-area:1/1;display:flex;align-items:center;flex-direction:column;gap:5px;min-width:0;padding:8px;background:#f8fbff;border-radius:20px;margin:0}
+#activityView[data-game=reversi] .activity-status{margin:0}
+#activityView[data-game=reversi] .reversi-board{width:min(98%,calc(100dvh - 315px));margin:0 auto;min-width:0}
+#activityView[data-game=reversi] .garden-view{margin-top:4px}
+#activityView[data-game=reversi] .garden3d[hidden]{display:none!important}
+@media(max-width:760px) and (orientation:portrait){
+ #activityView[data-game=reversi] #activityContent{display:flex;flex-direction:column-reverse;align-items:stretch}
+ #activityView[data-game=reversi] .activity-intro{display:flex;flex-wrap:wrap;padding:10px;gap:8px}
+ #activityView[data-game=reversi] .reversi-board{width:min(100%,calc(84dvh - 266px))}
+}
+@media(max-height:565px) and (orientation:landscape){
+ #activityView[data-game=reversi] .activity-body{position:relative;padding-right:164px}
+ #activityView[data-game=reversi] .activity-toolbar{position:absolute;right:0;width:157px;top:12px}
+ #activityView[data-game=reversi] .activity-toolbar label{flex-wrap:wrap;justify-content:center}
+ #activityView[data-game=reversi] .garden-view{position:absolute;right:30px;bottom:8px}
+ #activityView[data-game=reversi] .reversi-board{width:min(100%,calc(80dvh - 125px))}
+}
+@media(min-width:900px) and (min-height:650px){
+ body:not(.board-focus) #gameView #viewport[data-district]{height:clamp(295px,calc(100dvh - 375px),850px)}
+}
+#activityView[data-game=maze] .terrain-maze{min-height:0;height:clamp(280px,min(61vw,100dvh - 300px),730px);width:min(100%,1190px)}
+#activityView[data-game=maze] .activity-body{padding:8px}
+#activityView[data-game=maze] .activity-status{margin:3px auto}
+#activityView[data-game=maze] #activityContent{display:flex;flex-direction:column-reverse}
+#activityView[data-game=maze] .activity-intro{margin-top:10px}
+#activityView[data-game=maze] .activity-toolbar button[aria-pressed=true]{background:#574883!important;color:white!important}
+#activityView[data-game=maze] .terrain-maze:not(.valley) .maze-pin-active:not(.maze-pin-locked){background-color:#fff1b5;color:#473217;border-color:#c57c35}
+@media(max-width:650px){
+ #activityView[data-game=maze] .activity-body{padding:4px}
+ #activityView[data-game=maze] .terrain-maze{height:clamp(230px,75vw,360px)}
+ #activityView[data-game=maze] .activity-toolbar{gap:4px}
+ #activityView[data-game=maze] .activity-toolbar label{width:100%;justify-content:center}
+ #activityView[data-game=maze] .activity-toolbar button{font-size:13px;padding:4px 9px}
+ #activityView[data-game=maze] .activity-toolbar select{flex:1}
+ #activityView[data-game=maze] .maze-pin:not(.maze-pin-active){font-size:10px;min-width:14px;min-height:14px;width:17px;height:17px;padding:0;background-size:contain}
+ #activityView[data-game=maze] .terrain-maze .maze-pin.maze-pin-active{min-width:40px;min-height:40px;font-size:13px;padding:1px}
+}
+@media(orientation:landscape) and (max-height:550px){
+ #activityView[data-game=maze] .activity-body{display:grid;grid-template-columns:minmax(0,1fr) 175px;grid-template-rows:auto auto 1fr;gap:4px}
+ #activityView[data-game=maze] .terrain-maze{grid-area:1/1/4/2;height:calc(100dvh - 115px)}
+ #activityView[data-game=maze] .activity-toolbar{grid-area:1/2;gap:4px}
+ #activityView[data-game=maze] .maze-status{grid-area:2/2;font-size:12px}
+ #activityView[data-game=maze] .maze-choices{grid-area:3/2;align-self:start}
+ #activityView[data-game=maze] .maze-tip{grid-column:1/-1}
+ #activityView[data-game=maze] .room-heading{margin:0;padding:0;min-height:0}
+}
+@media(orientation:landscape) and (max-height:550px){
+ #activityView[data-game=maze] .terrain-maze{align-self:start;margin:0 auto;height:calc(100dvh - 156px)}
+ #activityView[data-game=maze] .activity-toolbar label{display:block;font-size:0}
+ #activityView[data-game=maze] .activity-toolbar select{font-size:13px}
+ #activityView[data-game=maze] .activity-toolbar button{font-size:12px;padding:3px 7px}
+}
+.maze-leader{position:absolute;height:3px;transform-origin:0 50%;background:#ffe4a9;box-shadow:0 0 0 1px #795236;border-radius:3px;pointer-events:none}
+@media(orientation:landscape) and (max-height:550px){
+ #activityView[data-game=maze] .activity-body{grid-template-columns:minmax(0,1fr) min(32vw,222px)}
+ #activityView[data-game=maze] .terrain-maze{height:calc(100dvh - 164px)}
+}

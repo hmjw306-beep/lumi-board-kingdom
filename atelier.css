@@ -1,0 +1,173 @@
+body{background:radial-gradient(ellipse at 48% 12%,#164849,#09272d 44%,#031017 93%);min-height:100dvh}
+body .kingdom-header,body .game-switch{background:linear-gradient(110deg,#06191e,#113035,#07171f);border-bottom:1px solid #aa8c51}
+body :is(.activity-intro,.activity-body,.game-menu,.victory-card,.stage-top,main aside,.room-heading button,.game-card,.reversi-card){
+ background:linear-gradient(120deg,#103332,#0a212a 62%,#04131a);border-color:#af905c88;color:#fff2cf}
+body .reversi-board{border:6px double #d8b675;background:#051f26;box-shadow:0 8px 24px #0009}
+body .reversi-board button{background:radial-gradient(ellipse at top,#236562,#104643);border-color:#8fb7a659}
+body .terrain-maze{border:3px double #dcb971;box-shadow:0 6px 24px #0008}
+body .maze-pin{border-color:#efd38d;background:#082532}
+body .maze-pin-active{background:#116155;box-shadow:0 0 12px #ffd37b99}
+body .maze-pin.seal{background:#6b421a}
+body .memory-back{background:radial-gradient(circle,#185455,#0d2834 50%,#061322);border:3px double #d0aa61}
+.treasure-face,.jewel-art{display:block;background-image:url(foundation-treasures.webp);background-size:600% 400%;width:100%;aspect-ratio:1}
+.memory-board .card-found .memory-front{border:3px solid #78ecc7;opacity:.8}
+#activityView[data-game=workshop] .activity-body{background:radial-gradient(ellipse at center,#154a46,#092e32 62%,#051a22);border:3px double #bda167;box-shadow:inset 0 0 28px #0007,0 10px 26px #0005}
+.workshop-table{gap:12px}
+.workshop-table :is(.workshop-hand,.workshop-bank){border:1px solid #c4a26488;box-shadow:inset 0 4px 12px #0008;background:#061d25a8}
+.workshop-gems{display:flex;align-items:center;gap:6px;justify-content:center}
+.mint{display:inline-flex;align-items:center;gap:3px;color:#fff1d2;font:700 14px Georgia,serif}
+.mint i{display:grid;place-items:center;width:23px;aspect-ratio:1;border-radius:50%;font:normal 14px Georgia;color:#fff9;
+ background:radial-gradient(circle at 34% 18%,white,transparent 19%),repeating-conic-gradient(from 15deg,#fff4 0deg,transparent 30deg,#0005 54deg),var(--stone);
+ border:2px solid #efcc7b;box-shadow:0 2px #866235,0 3px 5px black,inset 0 -3px 6px #0009}
+.coin0{--stone:#cc1536}.coin1{--stone:#009569}.coin2{--stone:#1461dc}.coin3{--stone:#f2910c}
+.workshop-hand h3,.workshop-bank h3,.workshop-market h3{color:#f4d69b;text-align:center}
+.workshop-hand p{color:#c4d4cf;text-align:center}
+.workshop-hand .workshop-gems{margin:5px 0}
+.workshop-bank button[data-gem]{display:grid;justify-items:center;gap:6px;align-content:center;background:none;border:1px solid transparent;font-weight:600;color:var(--gem-color);min-width:0}
+.workshop-bank [data-gem] .mint{position:relative}
+.workshop-bank [data-gem] i{width:clamp(32px,4.4vw,58px);font-size:21px;border:4px double #fee29f;box-shadow:0 2px #9b7339,0 4px #442609,0 6px #b48a49,0 8px 7px black,inset 0 -5px 8px #0008;transition:transform .18s}
+.workshop-bank [data-gem] b{position:absolute;bottom:-5px;right:-5px;background:#051621;padding:2px 5px;border:1px solid #be9b55;border-radius:40%}
+.workshop-bank [data-gem][aria-pressed=true]{background:#d4ae501c;color:#ffdf9b;border-color:#f9cd71}
+.workshop-bank [aria-pressed=true] i{transform:translateY(-6px);filter:brightness(1.24)}
+.workshop-table .workshop-card,.workshop-card[data-piece]{min-width:0;display:flex;align-items:stretch;gap:5px;padding:5px;background:linear-gradient(132deg,#0f3035,#04181f);border:1px solid #d6b776;box-shadow:0 2px #715027,0 4px #251e12,0 8px 9px #0008}
+.workshop-table .affordable{border-color:#9dfed9;box-shadow:0 0 12px #54f7c894}
+.workshop-card button.jewel-art,.assay button.jewel-art{position:relative;min-height:0;padding:0;border:0;border-radius:7px;background-image:url(foundation-treasures.webp);background-size:600% 400%;opacity:1}
+.jewel-art strong,.jewel-art .mint{position:absolute;top:0;left:0;background:#051321df;color:#ffe1a0;padding:4px;border-radius:5px}
+.jewel-art .mint{left:auto;right:0;top:auto;bottom:0}
+.workshop-table .workshop-card h4{color:#ffdf9f;padding:0;text-align:center;word-break:keep-all}
+.workshop-card .workshop-gems{min-height:28px;font-size:12px;flex:1}
+.workshop-actions button:enabled:not([data-gem]){background:linear-gradient(#245952,#093234);border-color:#bf9b5e;color:#ffe4ae}
+.workshop-card .workshop-actions button:first-child:enabled,.assay button:not(.jewel-art):enabled:first-of-type{background:linear-gradient(#ffe9ac,#c4974f);color:#201c13}
+.assay{width:min(360px,94vw);max-height:90dvh;border:3px double #e8c786;background:#08252a;text-align:center;border-radius:14px;color:#f5deaa}
+.assay::backdrop{background:#020b10cc}
+.assay button.jewel-art{width:min(210px,34vh);margin:auto}
+.assay p{margin:10px 0 4px}
+.assay button:not(.jewel-art){min-height:44px;margin:16px 3px 0}
+@media(min-width:740px){
+ #activityView[data-game=workshop] .workshop-shelf{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ [data-game=workshop] .workshop-market h3{margin:4px 0 8px}
+ [data-game=workshop] .workshop-bank{min-height:160px}
+ [data-game=workshop] .workshop-reserved{display:flex;align-items:center;gap:12px;grid-row:3;grid-column:1/-1}
+ [data-game=workshop] .workshop-reserved .workshop-card{flex:1;flex-direction:row;align-items:center;gap:10px}
+ [data-game=workshop] .workshop-reserved .jewel-art{width:64px}
+ [data-game=workshop] .workshop-reserved .workshop-actions{margin:0;width:85px}
+ [data-game=workshop] .workshop-computer{text-align:center;color:#bce6df;font-size:13px}
+ [data-game=workshop] .workshop-table{gap:10px}
+}
+@media(max-width:900px){
+ [data-game=workshop] .workshop-bank .workshop-actions:has([data-gem]:nth-child(4)){grid-template-columns:repeat(2,1fr)}
+ .workshop-gems{gap:3px}
+ .mint i{width:18px;font-size:10px}
+ .mint b{font-size:12px}
+}
+@media(max-width:739px){
+ .workshop-bank .workshop-actions{justify-content:center}
+ .workshop-bank button[data-gem]{padding:3px;font-size:12px}
+ .workshop-hand .workshop-gems{display:grid;grid-template-columns:1fr 1fr}
+ .workshop-actions button{flex:1;padding:3px}
+}
+#activityView dialog.assay{margin:auto}
+.workshop-table .workshop-market{display:flex;flex-direction:column}
+.workshop-table .workshop-shelf{flex:1}
+.workshop-table .collection{display:flex;justify-content:center;margin-top:6px}
+.collection button{width:30px;aspect-ratio:1;min-height:0;border:1px solid #e2ad5a;box-shadow:-2px 1px 4px #0007;border-radius:5px;margin-left:-6px;padding:0}
+.collection button:focus,.collection button:hover{z-index:1;scale:1.3}
+[data-game=workshop] .workshop-table{align-items:stretch}
+[data-game=workshop] .workshop-bank:has(.workshop-gems) .workshop-gems{margin-block:14px}
+@media(min-width:740px){
+ [data-game=workshop] .workshop-computer{grid-row:4}
+ [data-game=workshop] .workshop-card .workshop-actions{margin-top:auto}
+ [data-game=workshop] .workshop-card .workshop-gems{flex-wrap:nowrap;gap:3px}
+ [data-game=workshop] .workshop-card .mint i{width:18px;font-size:10px}
+ [data-game=workshop] .workshop-card .mint b{font-size:13px}
+}
+@media(min-width:740px) and (orientation:portrait){
+ #activityView[data-game=workshop] .workshop-shelf{grid-template-columns:1fr}
+ [data-game=workshop] .workshop-market button.jewel-art{max-width:157px;margin:auto}
+ [data-game=workshop] .workshop-reserved{grid-row:auto}
+}
+.assay .treasure-face{opacity:1}
+.collection{flex-wrap:wrap}
+@media(min-width:740px) and (orientation:portrait){
+ [data-game=workshop] .workshop-market button.jewel-art{max-width:min(152px,13.5vh)}
+ [data-game=workshop] .workshop-hand{display:flex;flex-direction:column;justify-content:center;gap:6px}
+}
+.terrain-maze.valley{background:#0b2024 url(foundation-valley.webp) center/100% 100% no-repeat;box-shadow:inset 0 0 40px #020e17ab,0 9px 32px #0007}
+.valley::before{content:'';position:absolute;inset:0;pointer-events:none}
+.valley .maze-pin{display:grid;place-items:center;opacity:1;min-width:16px;min-height:16px;padding:0;border:2px solid #ffe2a0;background:radial-gradient(circle,#457778,#062027 75%);box-shadow:0 2px 4px #000a,0 0 0 2px #39210dbb}
+.valley .maze-pin[hidden]{display:none}
+.valley .maze-pin:not([data-mark=""]){width:34px;height:34px;font-size:19px;color:#ffde82}
+.valley .maze-pin[data-mark=gem]{color:#89f7ff}
+.valley .maze-pin[data-mark=seal]{background:#784414}
+.valley .maze-pin.maze-pin-active{min-width:46px;min-height:46px;width:auto;padding:0 9px;font:bold 21px Georgia,serif;color:#fff0bb;border:3px double #fff2ae;box-shadow:0 0 0 3px #6d410c,0 0 18px 6px #ffc644ba;z-index:5}
+.valley .maze-pin.maze-pin-locked{background:#672c19}
+.valley .maze-pin[data-mark=chest]{background:#081a1c url(foundation-treasures.webp) 40% 66.6667%/600% 400%;width:48px;height:48px;border-radius:13px;color:#fff;align-items:end;text-shadow:0 1px 3px #000,0 0 5px #000,0 0 6px #000}
+[data-game=maze] .activity-toolbar [aria-pressed=true]{background:linear-gradient(#ffe4a0,#bd9145);border-color:#ffe1a0;color:#09212a;font-weight:800}
+@media(orientation:portrait){.terrain-maze.valley{height:clamp(385px,70vw,640px);min-height:0}}
+.terrain-maze .maze-pin{transition:box-shadow .16s,background-color .16s}
+.terrain-maze .maze-pin[data-mark=key]{display:flex;align-items:center;justify-content:center;gap:3px}
+.terrain-maze .maze-pin[data-mark=key]::before{content:'';width:21px;height:21px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffdf89' stroke-width='3'%3E%3Ccircle cx='16' cy='7' r='5'/%3E%3Cpath d='M13 11L2 22M5 19l3 3M8 16l3 3'/%3E%3C/svg%3E")}
+.valley .maze-pin[data-mark=chest].maze-pin-active{background-image:linear-gradient(#020c1522,#000a),url(foundation-treasures.webp);background-size:100% 100%,600% 400%;background-position:center,40% 66.6667%;align-items:center}
+@media(max-width:540px){.valley .maze-pin[data-mark=chest]{width:40px;height:40px}}
+
+/* Five distinct landscapes. Crop slightly inside each painting's edge. */
+.terrain-maze.valley:not([data-region="0"]){background-image:url(regions.webp);background-size:201% 201%}
+.valley[data-region="1"]{background-position:0 0}
+.valley[data-region="2"]{background-position:100% 0}
+.valley[data-region="3"]{background-position:0 100%}
+.valley[data-region="4"]{background-position:100% 100%}
+.valley::before{background:linear-gradient(0deg,#04152542,transparent 20%,transparent 75%,#04152518)}
+body .memory-back{background:#081d26 url(regalia.webp) 0 100%/201% 201%;border:1px solid #d3a14e;box-shadow:0 2px #92622f,0 5px 8px #010810b8;color:transparent}
+body .memory-front{box-shadow:0 3px 7px #020910a6}
+body .memory-board .card-found .memory-front{opacity:1;border:2px solid #90ebce;box-shadow:0 0 10px #43e9b456}
+.game-library .reversi-cover,.game-library .workshop-emblem{position:relative;overflow:hidden;isolation:isolate}
+.game-library .reversi-cover i{display:none}
+body .reversi-board{padding:7px;gap:1px;background:linear-gradient(130deg,#ac8546,#f6dba2,#92703c);border:6px double #61472a}
+body .reversi-board button{border:none;border-radius:0;background:radial-gradient(ellipse at 30% 5%,#145955,#063537);box-shadow:inset 0 0 10px #0004}
+body .reversi-board .reversi-black,body .reversi-board .reversi-white{width:81%;box-shadow:0 2px #664414,0 3px #f4c36b,1px 6px 7px #000a,inset 0 0 0 1px #fff4}
+body .reversi-black{background:radial-gradient(ellipse at 34% 14%,#91a4ae,#36414b 13%,#070e15 50%,#000 78%,#303536)}
+body .reversi-white{background:radial-gradient(ellipse at 34% 14%,white,#fff6e0 40%,#dbc496 79%,#fff8d4)}
+.workshop-bank [data-gem] i{background:radial-gradient(ellipse at 30% 22%,white,transparent 13%),repeating-conic-gradient(from 12deg at 45% 47%,#ffffff44 0 12deg,#0004 12deg 34deg,transparent 34deg 45deg),radial-gradient(circle,var(--stone) 58%,#372311 60%,#ffdb86 67%,#795420 70%);color:#fff}
+.workshop-card .jewel-art{box-shadow:inset 0 0 0 1px #fcd2798c,inset 0 -8px 16px #0005}
+.workshop-table .affordable{outline:2px solid #7ef7cd;outline-offset:1px}
+@media(min-width:541px){.game-library{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:1000px){.game-library{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.game-library button[data-activity=workshop]{padding:0;overflow:hidden;border:1px solid #c7a86b4c;border-radius:12px;background:#14291f;text-align:left}
+.game-library .workshop-emblem{min-height:0}
+.game-library [data-activity=workshop] .game-card-name{word-break:keep-all;font-size:clamp(14px,1.45vw,18px)}
+.game-library [data-activity=workshop] .game-card-copy{padding:8px}
+.terrain-maze:not(.valley) .maze-pin:not(.maze-pin-active)[data-mark=""]{min-width:15px;min-height:15px;width:15px;height:15px;background:#764828;border:3px solid #fff1c8;opacity:1;box-shadow:0 1px 4px #43271999}
+.terrain-maze:not(.valley) .maze-pin.maze-pin-active{background:#164338;color:#fff0c6;border:3px double #ffda81;box-shadow:0 2px 6px #41271499,0 0 12px #ffe899;font-weight:bold}
+.terrain-maze:not(.valley) .maze-pin.maze-pin-locked{background:#803d27}
+.terrain-maze:not(.valley) .maze-pin.seal{background:#75440d;color:#ffe59a}
+
+/* Preview tiles use captures of the same renderers as the games. */
+#roomEntrance button[data-room=strategy]{--preview:url(play-chess.webp)}
+#roomEntrance button[data-room=puzzle],.puzzle-doors button[data-activity=maze]{--preview:url(play-maze.webp)}
+.puzzle-doors button[data-activity=memory]{--preview:url(play-memory.webp)}
+#roomEntrance .room-doors button[data-room],body .puzzle-doors button[data-activity]{
+  background:linear-gradient(transparent 50%,#051b27bf 73%,#041822 99%),var(--preview) center 31%/cover no-repeat,#112d36;
+  border:1px solid #e6c990;min-height:clamp(215px,39vh,410px);
+}
+#roomEntrance .room-doors button[data-room=puzzle],body .puzzle-doors button[data-activity=maze]{
+ background:linear-gradient(transparent 56%,#08212aa6 71%,#041821 98%),var(--preview) center 16%/100% auto no-repeat,#bdccd9;
+}
+.game-library .reversi-cover{background:url(play-reversi.webp) center/cover}
+.game-library .workshop-emblem{background:url(play-workshop.webp) center 20%/cover;font-size:0;width:100%;aspect-ratio:var(--card-cover-ratio)}
+.lobby-feature::before{background-size:auto 120%;background-position:75% 52%;background-repeat:no-repeat;opacity:1}
+.lobby-feature::after{background:linear-gradient(90deg,#071e21 0%,#071e21ed 22%,transparent 48%,transparent 73%,#071e21 96%)}
+@media(max-width:650px){
+ .lobby-feature::before{background-position:center 38%;background-size:cover}
+ .lobby-feature::after{background:linear-gradient(0deg,#04181dfc,transparent 95%)}
+}
+@media(min-aspect-ratio:17/10){
+ #roomEntrance .room-doors button[data-room=puzzle],body .puzzle-doors button[data-activity=maze]{background-size:100% 100%,auto 116%,auto}
+}
+.lobby-feature[data-feature=chess]{--cover:url(play-chess.webp)}
+.lobby-feature[data-feature=go]{--cover:url(play-go.webp)}
+.lobby-feature[data-feature=gomoku]{--cover:url(play-gomoku.webp)}
+.lobby-feature[data-feature=janggi]{--cover:url(play-janggi.webp)}
+@media (orientation:portrait){
+ #roomEntrance .room-doors button[data-room],body .puzzle-doors button[data-activity]{min-height:clamp(198px,37vw,372px)}
+}
+#roomEntrance .room-doors button[data-room=puzzle],body .puzzle-doors button[data-activity=maze]{background-size:100% 100%,102% auto;background-position:center,center 25%}

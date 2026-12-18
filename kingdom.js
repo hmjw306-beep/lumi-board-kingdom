@@ -1,0 +1,712 @@
+// 왕국 키우기: 아이별 프로필, 보석 보상, 건물 짓기, 루미 꾸미기.
+// 모든 데이터는 이 기기의 localStorage에만 저장돼요.
+import {speakLumi} from './lumi.js';
+import {playVictorySound, preparePlacementSound} from './sound.js';
+import {art} from './art.js';
+import {burst} from './fx.js';
+
+const byId=id=>document.getElementById(id);
+const MAX_PROFILES=4;
+export const AVATARS=['🐰','🐻','🦊','🐼','🐯','🐸','🐧','🦁'];
+
+// x, y: 풍경 안에서 건물 바닥의 위치(%). size: 기본 크기 대비 배율.
+export const BUILDINGS=[
+  {id:'cottage',icon:'🏡',name:'아늑한 오두막',cost:5,x:14,y:82,size:1},
+  {id:'tree',icon:'🌳',name:'커다란 나무',cost:6,x:29,y:70,size:1.1},
+  {id:'flowers',icon:'🌷',name:'튤립 꽃밭',cost:7,x:36,y:91,size:.8},
+  {id:'fountain',icon:'⛲',name:'반짝 분수',cost:9,x:51,y:88,size:1},
+  {id:'sheep',icon:'🐑',name:'양 목장',cost:10,x:82,y:90,size:.9},
+  {id:'village',icon:'🏘️',name:'작은 마을',cost:12,x:71,y:73,size:1.1},
+  {id:'tower',icon:'🏛️',name:'지혜의 도서관',cost:14,x:20,y:57,size:1.1},
+  {id:'carousel',icon:'🎠',name:'회전목마',cost:16,x:65,y:91,size:.9},
+  {id:'tent',icon:'🎪',name:'서커스 천막',cost:18,x:86,y:66,size:1},
+  {id:'dragon',icon:'🐉',name:'용의 둥지',cost:22,x:88,y:40,size:1},
+  {id:'rainbow',icon:'🌈',name:'무지개 다리',cost:25,x:68,y:36,size:1.3},
+  {id:'castle',icon:'🏰',name:'루미의 왕국 성',cost:30,x:47,y:56,size:1.8},
+];
+export const HATS=[
+  {id:'flower',icon:'🌸',name:'꽃 머리핀',cost:5},
+  {id:'ribbon',icon:'🎀',name:'리본',cost:6},
+  {id:'star',icon:'⭐',name:'별 장식',cost:7},
+  {id:'tophat',icon:'🎩',name:'마술 모자',cost:9},
+  {id:'crown',icon:'👑',name:'황금 왕관',cost:12},
+];
+export const PETS=[
+  {id:'chick',icon:'🐥',name:'병아리',cost:6},
+  {id:'cat',icon:'🐱',name:'고양이',cost:8},
+  {id:'bunny',icon:'🐰',name:'토끼',cost:8},
+  {id:'fox',icon:'🦊',name:'여우',cost:12},
+  {id:'unicorn',icon:'🦄',name:'유니콘',cost:20},
+  {id:'babydragon',icon:'🐲',name:'아기 용',cost:25},
+];
+// 건물을 6개 이상 지으면 왕국 전체의 계절을 바꿀 수 있어요. 다 지은 뒤에도 보석을 쓸 곳이 남아요.
+export const THEMES=[
+  {id:'spring',icon:'🌸',name:'봄 벚꽃 왕국',cost:15},
+  {id:'summer',icon:'☀️',name:'여름 바닷가 왕국',cost:18},
+  {id:'autumn',icon:'🍁',name:'가을 단풍 왕국',cost:20},
+  {id:'winter',icon:'⛄',name:'겨울 눈꽃 왕국',cost:22},
+];
+const THEME_NEED=6, FESTIVAL_COST=10;
+const ITEMS=Object.fromEntries([...HATS,...PETS,...THEMES].map(item=>[item.id,item]));
+
+const CHEERS={
+  win:['대단해! 보석을 모아서 왕국을 키워 보자.','멋진 한 판이었어!','역시 최고야!'],
+  draw:['비겼어도 정말 잘 싸웠어!','팽팽한 승부였어!'],
+  loss:['괜찮아, 끝까지 둔 것만으로도 멋져!','다음엔 꼭 이길 수 있어. 루미가 응원할게!','지면서 배우는 거야. 한 번 더 해 볼까?'],
+};
+const pick=list=>list[Math.floor(Math.random()*list.length)];
+// 받침에 맞는 조사: josa('분수','이','가') → '분수가'
+const josa=(word,withFinal,without)=>{
+  const code=word.charCodeAt(word.length-1)-0xAC00;
+  return word+(code>=0&&code<11172&&code%28?withFinal:without);
+};
+
+// ---------- 저장 ----------
+function read(key,fallback){
+  try{const value=JSON.parse(localStorage.getItem(key));return value??fallback}catch{return fallback}
+}
+function write(key,value){try{localStorage.setItem(key,JSON.stringify(value))}catch{}}
+function hasKey(key){try{return localStorage.getItem(key)!==null}catch{return false}}
+
+function loadProfiles(){
+  const saved=read('ck-profiles',null);
+  if(Array.isArray(saved)&&saved.length)return {profiles:saved,fresh:false};
+  // 예전 버전에서 쓰던 플레이어 1/2의 진도를 그대로 이어받아요.
+  const profiles=[{id:'1',name:'플레이어 1',avatar:AVATARS[0]}];
+  if(hasKey('ck-session-2'))profiles.push({id:'2',name:'플레이어 2',avatar:AVATARS[1]});
+  return {profiles,fresh:true};
+}
+let {profiles,fresh:firstRun}=loadProfiles();
+const saveProfiles=()=>write('ck-profiles',profiles);
+
+const select=byId('profile');
+function syncSelect(){
+  const current=select.value;
+  select.replaceChildren(...profiles.map(p=>new Option(p.avatar+' '+p.name,p.id)));
+  select.value=profiles.some(p=>p.id===current)?current:profiles[0].id;
+}
+// app.js보다 먼저 실행되어, app.js가 저장된 프로필을 복원할 때 모든 선택지가 준비되어 있어요.
+syncSelect();
+{
+  const active=(()=>{try{return localStorage.getItem('ck-active-profile')}catch{return null}})();
+  if(active&&profiles.some(p=>p.id===active))select.value=active;
+}
+export const activeProfile=()=>profiles.find(p=>p.id===select.value)??profiles[0];
+
+const emptyState=()=>({gems:0,built:[],owned:[],hat:null,pet:null,wins:0,games:0,lastWinDay:null,earned:0,
+  stars:{},winsBy:{},bestLevel:{},family:0,graduated:[],daily:{last:null,streak:0,best:0,count:0},stickers:[],seenStickers:[],theme:null,festivals:0});
+export function state(id=activeProfile().id){
+  const base=emptyState(), saved=read('ck-kingdom-'+id,{});
+  return {...base,...saved,daily:{...base.daily,...saved.daily}};
+}
+export function saveState(st,id=activeProfile().id){
+  write('ck-kingdom-'+id,st);
+  document.dispatchEvent(new CustomEvent('kingdom:change'));
+}
+export const totalStars=st=>Object.values(st.stars).reduce((sum,n)=>sum+n,0);
+
+// ---------- 스티커 ----------
+const anyLevel=(st,n)=>Object.values(st.bestLevel).some(level=>level>=n);
+export const STICKERS=[
+  {id:'firstWin',icon:'🎉',name:'첫 승리',hint:'아무 게임이나 한 번 이기기',test:st=>st.wins>=1},
+  {id:'chess',icon:'♞',name:'체스 기사',hint:'체스에서 이기기',test:st=>st.winsBy.chess>=1},
+  {id:'gomoku',icon:'⚫',name:'오목 명수',hint:'오목에서 이기기',test:st=>st.winsBy.gomoku>=1},
+  {id:'go',icon:'⚪',name:'바둑 친구',hint:'바둑에서 이기기',test:st=>st.winsBy.go>=1},
+  {id:'janggi',icon:'🏯',name:'장기 장수',hint:'장기에서 이기기',test:st=>st.winsBy.janggi>=1},
+  {id:'reversi',icon:'🔄',name:'뒤집기 달인',hint:'리버시에서 이기기',test:st=>st.winsBy.reversi>=1},
+  {id:'maze',icon:'🗝️',name:'보물 탐험가',hint:'보물 미로 성공하기',test:st=>st.winsBy.maze>=1},
+  {id:'memory',icon:'🃏',name:'기억력 왕',hint:'보물 짝맞추기 성공하기',test:st=>st.winsBy.memory>=1},
+  {id:'graduate',icon:'🎓',name:'졸업생',hint:'졸업 대국 끝내기',test:st=>st.graduated.length>=1},
+  {id:'guard',icon:'🛡️',name:'수비대 격파',hint:'컴퓨터 Lv.5 이기기',test:st=>anyLevel(st,5)},
+  {id:'champion',icon:'🏆',name:'챔피언 격파',hint:'컴퓨터 Lv.10 이기기',test:st=>anyLevel(st,10)},
+  {id:'stars10',icon:'⭐',name:'별 모으미',hint:'모험 지도 별 10개',test:st=>totalStars(st)>=10},
+  {id:'stars30',icon:'🌟',name:'별빛 기사',hint:'모험 지도 별 30개',test:st=>totalStars(st)>=30},
+  {id:'daily3',icon:'🔥',name:'3일 연속 퍼즐',hint:'오늘의 퍼즐 3일 연속 풀기',test:st=>st.daily.best>=3},
+  {id:'daily7',icon:'📅',name:'퍼즐 박사',hint:'오늘의 퍼즐 7번 풀기',test:st=>st.daily.count>=7},
+  {id:'family',icon:'👨‍👩‍👧',name:'가족 대국왕',hint:'가족 대국 5판 끝내기',test:st=>st.family>=5},
+  {id:'grit',icon:'💪',name:'포기하지 않아',hint:'져도 다시 도전하기 (3번 지기)',test:st=>st.games-st.wins>=3},
+  {id:'builder',icon:'🏡',name:'첫 건물',hint:'왕국에 건물 짓기',test:st=>st.built.length>=1},
+  {id:'stylist',icon:'🎀',name:'멋쟁이 루미',hint:'루미 장식 사기',test:st=>st.owned.length>=1},
+  {id:'kingdom',icon:'🏰',name:'왕국 완성',hint:'건물 12개 모두 짓기',test:st=>st.built.length>=BUILDINGS.length},
+  {id:'seasons',icon:'🎨',name:'계절 화가',hint:'왕국 계절 테마 2개 모으기',test:st=>THEMES.filter(t=>st.owned.includes(t.id)).length>=2},
+  {id:'festival',icon:'🎆',name:'축제의 왕',hint:'완성한 왕국에서 축제 3번 열기',test:st=>st.festivals>=3},
+];
+const STICKER_GEMS=3;
+/** 새로 모은 스티커를 st에 넣고(보석 포함) 목록을 돌려줘요. */
+export function collectStickers(st){
+  const fresh=STICKERS.filter(s=>!st.stickers.includes(s.id)&&s.test(st));
+  for(const s of fresh){st.stickers.push(s.id);st.gems+=STICKER_GEMS;st.earned+=STICKER_GEMS}
+  return fresh;
+}
+function announceStickers(list){
+  list.forEach((s,i)=>setTimeout(()=>toast('📒 새 스티커! '+s.icon+' '+s.name+' · 💎 +'+STICKER_GEMS),i*2800));
+}
+
+// ---------- 보상 ----------
+export const today=(offset=0)=>{const d=new Date();d.setDate(d.getDate()+offset);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+const STAR_GEMS=2;
+
+/** 대국·퍼즐 결과에 보석을 주고, 결과 화면에 넣을 요소를 돌려줘요.
+ *  stars: 모험 지도 별(0~3). 컴퓨터 대국·퍼즐에서만 와요. */
+export function rewardResult({kind='win',level=0,puzzle=false,id='game',stars=0}){
+  if(!puzzle&&Number(level)===0)return document.createComment('가족 대국');
+  const st=state();
+  let gems;
+  if(puzzle)gems=kind==='win'?2+Math.max(0,level-1):1;
+  else if(level>0)gems=kind==='win'?3+Math.ceil(level/2):kind==='draw'?2:1;
+  else gems=2; // 가족 대국: 끝까지 둔 두 사람 모두 잘했어요.
+  // 같은 게임·같은 단계를 하루에 여러 번 반복하면 보석이 1개로 줄어요.
+  // 쉬운 판만 되풀이하기보다 다른 게임이나 한 단계 위에 도전하도록 이끌어요.
+  const day=today(), slot=id+':'+level;
+  if(st.playDay!==day){st.playDay=day;st.plays={}}
+  st.plays??={};
+  st.plays[slot]=(st.plays[slot]??0)+1;
+  if(st.plays[slot]>3)gems=Math.min(gems,1);
+  let bonus=0;
+  if(kind==='win'&&st.lastWinDay!==today()){bonus=5;st.lastWinDay=today()}
+  // 별: 더 좋은 기록을 내면 새로 얻은 별 하나마다 보석 2개.
+  const previous=st.stars[slot]??0, newStars=Math.max(0,stars-previous);
+  if(newStars)st.stars[slot]=stars;
+  const starGems=newStars*STAR_GEMS;
+  st.games++;
+  if(!level&&!puzzle)st.family++;
+  if(kind==='win'){
+    st.wins++;
+    st.winsBy[id]=(st.winsBy[id]??0)+1;
+    if(level>0&&!puzzle)st.bestLevel[id]=Math.max(st.bestLevel[id]??0,level);
+  }
+  st.gems+=gems+bonus+starGems;st.earned+=gems+bonus+starGems;
+  const stickers=collectStickers(st);
+  saveState(st);
+  return renderReward({gems,bonus,kind,st,stars,best:Math.max(previous,stars),newStars,starGems,stickers});
+}
+
+/** 연습·졸업처럼 결과 화면 없이 보석을 줄 때 써요. tag는 스티커 기록용이에요. */
+export function grant(amount,reason,tag){
+  const st=state();
+  st.gems+=amount;st.earned+=amount;
+  if(tag?.startsWith('graduate:')&&!st.graduated.includes(tag))st.graduated.push(tag);
+  const stickers=collectStickers(st);
+  saveState(st);
+  toast('💎 +'+amount+' · '+reason);
+  if(stickers.length)setTimeout(()=>announceStickers(stickers),2800);
+}
+
+function nextGoal(st){
+  const affordable=BUILDINGS.find(b=>!st.built.includes(b.id)&&b.cost<=st.gems);
+  if(affordable)return {text:affordable.icon+' '+josa(affordable.name,'을','를')+' 지을 수 있어요!',ready:true};
+  const next=BUILDINGS.filter(b=>!st.built.includes(b.id)).sort((a,b)=>a.cost-b.cost)[0];
+  if(next)return {text:next.icon+' '+next.name+'까지 보석 '+(next.cost-st.gems)+'개 남았어요',ready:false};
+  const theme=THEMES.find(t=>!st.owned.includes(t.id));
+  if(theme)return {text:theme.icon+' '+theme.name+(st.gems>=theme.cost?'으로 바꿀 수 있어요!':'까지 보석 '+(theme.cost-st.gems)+'개 남았어요'),ready:st.gems>=theme.cost};
+  return {text:'🎆 보석 '+FESTIVAL_COST+'개로 왕국 축제를 열 수 있어요!',ready:st.gems>=FESTIVAL_COST};
+}
+
+export const starText=n=>'★'.repeat(n)+'☆'.repeat(3-n);
+function renderReward({gems,bonus,kind,st,stars,best,newStars,starGems,stickers}){
+  const box=document.createElement('div');
+  box.className='reward-gain';
+  const line=(className,text)=>{const p=document.createElement('p');p.className=className;p.textContent=text;box.append(p);return p};
+  if(stars){
+    const starRow=line('reward-stars','');
+    starRow.setAttribute('aria-label','별 '+stars+'개');
+    starRow.innerHTML=art('star').repeat(stars);
+  }
+  const total=gems+bonus+starGems+stickers.length*STICKER_GEMS;
+  const amount=document.createElement('p');
+  amount.className='reward-amount';
+  amount.innerHTML='<i class="lumi-icon i1f48e" aria-hidden="true"></i> 보석 +<b></b>';
+  amount.querySelector('b').textContent=total;
+  amount.setAttribute('aria-label','보석 '+total+'개를 받았어요');
+  box.append(amount);
+
+  return box;
+}
+// ---------- 알림 ----------
+let toastTimer;
+export function toast(text){
+  let el=byId('kingdomToast');
+  if(!el){el=document.createElement('div');el.id='kingdomToast';el.setAttribute('role','status');document.body.append(el)}
+  el.textContent=text;
+  el.classList.remove('show');void el.offsetWidth;el.classList.add('show');
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2600);
+}
+
+// ---------- 루미 꾸미기 ----------
+/** 루미 그림 위에 모자와 펫을 겹쳐 보여줘요. */
+function dressLumi(img){
+  let wrap=img.parentElement;
+  if(!wrap.classList.contains('lumi-wear')){
+    wrap=document.createElement('span');
+    wrap.className='lumi-wear';
+    img.replaceWith(wrap);
+    wrap.append(img);
+    const hat=document.createElement('span');hat.className='wear-hat';hat.setAttribute('aria-hidden','true');
+    const pet=document.createElement('span');pet.className='wear-pet';pet.setAttribute('aria-hidden','true');
+    wrap.append(hat,pet);
+  }
+  return wrap;
+}
+function refreshLumi(){
+  const st=state();
+  for(const wrap of document.querySelectorAll('.lumi-wear')){
+    wrap.querySelector('.wear-hat').innerHTML=st.hat?art(st.hat)||ITEMS[st.hat].icon:'';
+    wrap.querySelector('.wear-pet').innerHTML=st.pet?art(st.pet)||ITEMS[st.pet].icon:'';
+  }
+}
+for(const img of document.querySelectorAll('.room-entrance img, .lobby-lumi img'))dressLumi(img);
+
+// ---------- 머리글: 프로필 칩과 보석 ----------
+const header=document.querySelector('.kingdom-header');
+select.closest('label').classList.add('profile-hidden');
+const chip=document.createElement('button');
+chip.type='button';chip.className='header-tool profile-chip';
+const gemChip=document.createElement('button');
+gemChip.type='button';gemChip.className='header-tool gem-chip';
+byId('settings').before(chip,gemChip);
+chip.onclick=()=>openProfiles();
+gemChip.onclick=()=>openKingdom();
+
+// ---------- 로비 입구: 내 왕국 문 ----------
+const door=document.createElement('button');
+door.type='button';door.className='kingdom-door';
+document.querySelector('.room-doors').append(door);
+door.onclick=()=>openKingdom();
+
+function refreshHeader(){
+  const p=activeProfile(), st=state();
+  chip.innerHTML='';
+  const av=document.createElement('span');av.className='chip-avatar';av.textContent=p.avatar;av.setAttribute('aria-hidden','true');
+  const nm=document.createElement('span');nm.className='chip-name';nm.textContent=p.name;
+  chip.append(av,nm);
+  chip.setAttribute('aria-label','플레이어: '+p.name+' · 바꾸기');
+  gemChip.innerHTML='<span aria-hidden="true">💎</span> <b></b>';
+  gemChip.querySelector('b').textContent=st.gems;
+  gemChip.setAttribute('aria-label','보석 '+st.gems+'개 · 내 왕국 열기');
+  const goal=nextGoal(st);
+  door.innerHTML=`<span class="door-scene" aria-hidden="true"></span><span class="door-copy"><strong></strong><small></small></span><span class="door-gems"><span aria-hidden="true">💎</span> <b></b></span>`;
+  const shown=BUILDINGS.filter(b=>st.built.includes(b.id)).slice(-5);
+  door.querySelector('.door-scene').innerHTML=shown.length?shown.map(b=>art(b.id)).join(''):'🌱';
+  door.querySelector('strong').textContent=p.name+'의 왕국';
+  const unseen=st.stickers.filter(id=>!st.seenStickers.includes(id)).length;
+  door.querySelector('small').textContent='건물 '+st.built.length+' / '+BUILDINGS.length+' · '+(unseen?'📒 새 스티커 '+unseen+'장! · ':'')+goal.text;
+  door.querySelector('.door-gems b').textContent=st.gems;
+  door.classList.toggle('ready',goal.ready);
+}
+
+// ---------- 왕국 화면 ----------
+const view=document.createElement('section');
+view.id='kingdomView';view.className='kingdom-lobby';view.hidden=true;
+view.setAttribute('aria-labelledby','kingdomTitle');
+view.innerHTML=`
+  <div class="room-heading"><button type="button" data-kingdom-back>‹ 홈</button><h2 id="kingdomTitle"></h2></div>
+  <div class="kingdom-scene" aria-label="내 왕국 풍경"><div class="scene-sun" aria-hidden="true"></div><div class="scene-hill back" aria-hidden="true"></div><div class="scene-hill front" aria-hidden="true"></div><div class="scene-fx" aria-hidden="true"></div><div class="scene-plots"></div><button type="button" class="scene-empty">보석을 모아 첫 건물을 지어 봐요!</button></div>
+  <div class="kingdom-tabs" role="tablist">
+    <button type="button" role="tab" data-tab="build" aria-selected="true">🏗️ 건물 짓기</button>
+    <button type="button" role="tab" data-tab="dress" aria-selected="false">✨ 루미 꾸미기</button>
+    <button type="button" role="tab" data-tab="stickers" aria-selected="false">📒 스티커북</button>
+  </div>
+  <div class="kingdom-panel" data-panel="build"></div>
+  <div class="kingdom-panel" data-panel="dress" hidden>
+    <div class="dress-stage"><img src="lumi-guide.webp" alt="꾸민 루미" class="dress-lumi"></div>
+    <div class="dress-shop"><h3>머리 장식</h3><div class="shop-grid" data-slot="hat"></div><h3>함께 다니는 친구</h3><div class="shop-grid" data-slot="pet"></div></div>
+  </div>
+  <div class="kingdom-panel" data-panel="stickers" hidden>
+    <p class="sticker-summary"></p>
+    <div class="sticker-grid"></div>
+  </div>`;
+byId('activityView').after(view);
+dressLumi(view.querySelector('.dress-lumi'));
+const plots=view.querySelector('.scene-plots');
+let lastView=null, justBuilt=null;
+
+view.querySelector('[data-kingdom-back]').onclick=closeKingdom;
+function showTab(name){
+  for(const t of view.querySelectorAll('[data-tab]'))t.setAttribute('aria-selected',String(t.dataset.tab===name));
+  for(const panel of view.querySelectorAll('[data-panel]'))panel.hidden=panel.dataset.panel!==name;
+  if(name==='stickers')markStickersSeen();
+}
+for(const tab of view.querySelectorAll('[data-tab]'))tab.onclick=()=>showTab(tab.dataset.tab);
+// 스티커북을 열면 NEW 표시를 이번에만 보여 주고, 다음부터는 사라져요.
+const showingNew=new Set();
+function markStickersSeen(){
+  const st=state();
+  if(st.stickers.every(id=>st.seenStickers.includes(id)))return;
+  for(const id of st.stickers)if(!st.seenStickers.includes(id))showingNew.add(id);
+  st.seenStickers=[...st.stickers];
+  write('ck-kingdom-'+activeProfile().id,st);
+  refreshHeader();
+}
+function renderStickers(st){
+  view.querySelector('.sticker-summary').textContent='모은 스티커 '+st.stickers.length+' / '+STICKERS.length+' · 스티커 하나마다 보석 '+STICKER_GEMS+'개';
+  view.querySelector('.sticker-grid').replaceChildren(...STICKERS.map(s=>{
+    const got=st.stickers.includes(s.id);
+    const el=document.createElement('div');
+    el.className='sticker'+(got?' got':'')+(got&&(!st.seenStickers.includes(s.id)||showingNew.has(s.id))?' new':'');
+    el.innerHTML='<span class="sticker-icon" aria-hidden="true"></span><strong></strong><small></small>';
+    el.querySelector('.sticker-icon').textContent=got?s.icon:'?';
+    el.querySelector('strong').textContent=got?s.name:'???';
+    el.querySelector('small').textContent=s.hint;
+    el.setAttribute('aria-label',(got?s.name+' 스티커 · ':'아직 없는 스티커 · ')+s.hint);
+    return el;
+  }));
+}
+
+function card({id,icon,name,cost},status,action,label){
+  const c=document.createElement('div');
+  c.className='shop-card '+status;
+  const i=document.createElement('span');i.className='shop-icon';i.innerHTML=art(id)||icon;i.setAttribute('aria-hidden','true');
+  const n=document.createElement('strong');n.textContent=name;
+  c.append(i,n);
+  const b=document.createElement('button');
+  b.type='button';
+  b.textContent=label;
+  b.disabled=!action;
+  if(action)b.onclick=action;
+  if(status==='locked')b.setAttribute('aria-label',name+' · 보석 '+cost+'개 필요');
+  c.append(b);
+  return c;
+}
+
+function openBuildPicker(){
+  const st=state();
+  const modal=document.createElement('dialog');
+  modal.className='game-menu kingdom-build-picker';
+  const heading=document.createElement('h2');heading.textContent='지을 건물을 골라요';
+  const head=document.createElement('div');head.className='menu-heading';
+  heading.id='kingdomBuildTitle';modal.setAttribute('aria-labelledby',heading.id);
+  const close=document.createElement('button');close.type='button';close.className='menu-close';
+  close.textContent='×';close.setAttribute('aria-label','닫기');close.onclick=()=>modal.close();
+  head.append(heading,close);
+  const list=document.createElement('div');list.className='kingdom-build-options';
+  const available=BUILDINGS.filter(b=>!st.built.includes(b.id)).sort((a,b)=>a.cost-b.cost);
+  for(const b of available){
+    const ready=st.gems>=b.cost;
+    list.append(card(b,ready?'ready':'locked',ready?()=>{modal.close();buildIt(b)}:null,'보석 '+b.cost+'개'));
+  }
+  modal.append(head,list);view.append(modal);
+  modal.addEventListener('close',()=>modal.remove(),{once:true});
+  modal.showModal();
+}
+view.querySelector('.scene-empty').onclick=openBuildPicker;
+function renderKingdom(){
+  const p=activeProfile(), st=state();
+  byId('kingdomTitle').textContent=p.avatar+' '+p.name+'의 왕국';
+
+  plots.replaceChildren(...BUILDINGS.map(b=>{
+    const built=st.built.includes(b.id);
+    const el=document.createElement(built?'span':'button');
+    el.className='plot'+(built?' built':'')+(b.id===justBuilt?' fresh':'');
+    el.style.setProperty('--x',b.x+'%');el.style.setProperty('--y',b.y+'%');el.style.setProperty('--s',b.size);
+    el.innerHTML=built?art(b.id)||b.icon:'';
+    if(built)el.setAttribute('aria-label',b.name);
+    else{el.type='button';el.setAttribute('aria-label','빈 땅 · 건물 목록 열기');el.onclick=openBuildPicker;}
+    return el;
+  }));
+  const buildHint=view.querySelector('.scene-empty');
+  const canBuild=BUILDINGS.some(b=>!st.built.includes(b.id)&&st.gems>=b.cost);
+  buildHint.hidden=st.built.length===BUILDINGS.length||(!canBuild&&st.built.length>0);
+  buildHint.textContent=canBuild?'지금 지을 수 있어요!':'보석을 모아 첫 건물을 지어 봐요!';
+  buildHint.classList.toggle('ready',canBuild);
+  const scene=view.querySelector('.kingdom-scene');
+  scene.classList.toggle('complete',st.built.length===BUILDINGS.length&&!st.theme);
+  if(scene.dataset.theme!==(st.theme??'')){
+    scene.dataset.theme=st.theme??'';
+    const fx=scene.querySelector('.scene-fx');
+    fx.replaceChildren(...(st.theme&&st.theme!=='summer'?Array.from({length:16},(_,i)=>{
+      const p=document.createElement('i');
+      p.style.left=(i*6.3+Math.random()*4)+'%';
+      p.style.animationDelay=(-Math.random()*9)+'s';
+      p.style.animationDuration=(6+Math.random()*5)+'s';
+      return p;
+    }):[]));
+  }
+  justBuilt=null;
+
+  const build=view.querySelector('[data-panel=build]');
+  // 지금 지을 수 있는 것 → 모으는 중 → 완성 순서로 보여줘요.
+  const order=b=>st.built.includes(b.id)?2:st.gems>=b.cost?0:1;
+  build.replaceChildren(...[...BUILDINGS].sort((a,b)=>order(a)-order(b)||a.cost-b.cost).map(b=>{
+    if(st.built.includes(b.id))return card(b,'owned',null,'완성 ✓');
+    if(st.gems>=b.cost)return card(b,'ready',()=>buildIt(b),'짓기 💎'+b.cost);
+    return card(b,'locked',null,'💎'+b.cost);
+  }));
+  const extraTitle=document.createElement('h3');
+  extraTitle.className='build-extra-title';
+  extraTitle.textContent=st.built.length<THEME_NEED?'🎨 계절 테마 · 건물을 '+THEME_NEED+'개 지으면 열려요':'🎨 왕국 계절 바꾸기';
+  build.append(extraTitle,...THEMES.map(t=>{
+    if(st.theme===t.id)return card(t,'owned worn',()=>useTheme(null),'기본으로');
+    if(st.owned.includes(t.id))return card(t,'owned',()=>useTheme(t.id),'바꾸기');
+    if(st.built.length<THEME_NEED)return card(t,'locked',null,'🔒 건물 '+THEME_NEED+'개');
+    if(st.gems>=t.cost)return card(t,'ready',()=>buyTheme(t),'사기 💎'+t.cost);
+    return card(t,'locked',null,'💎'+t.cost);
+  }));
+  if(st.built.length===BUILDINGS.length){
+    const fest={id:'festival',icon:'🎆',name:'왕국 축제 열기'+(st.festivals?' ('+st.festivals+'번)':''),cost:FESTIVAL_COST};
+    build.append(card(fest,st.gems>=FESTIVAL_COST?'ready festival':'locked festival',st.gems>=FESTIVAL_COST?holdFestival:null,'🎆 💎'+FESTIVAL_COST));
+  }
+
+  renderStickers(st);
+  for(const [slot,list] of [['hat',HATS],['pet',PETS]]){
+    view.querySelector(`[data-slot=${slot}]`).replaceChildren(...list.map(item=>{
+      if(st[slot]===item.id)return card(item,'owned worn',()=>wear(slot,null),'벗기');
+      if(st.owned.includes(item.id))return card(item,'owned',()=>wear(slot,item.id),'착용하기');
+      if(st.gems>=item.cost)return card(item,'ready',()=>buyItem(slot,item),'사기 💎'+item.cost);
+      return card(item,'locked',null,'💎'+item.cost);
+    }));
+  }
+}
+
+function celebrate(){
+  if(!byId('sound')?.checked)return;
+  preparePlacementSound();
+  playVictorySound();
+}
+function buildIt(b){
+  const st=state();
+  if(st.built.includes(b.id)||st.gems<b.cost)return;
+  st.gems-=b.cost;st.built.push(b.id);
+  justBuilt=b.id;
+  const stickers=collectStickers(st);
+  saveState(st);
+  if(stickers.length)setTimeout(()=>announceStickers(stickers),1200);
+  celebrate();
+  const done=st.built.length===BUILDINGS.length;
+  speakLumi(done?'우와! 왕국이 완성됐어! 정말 멋진 왕이야!':josa(b.name,'이','가')+' 생겼어! 왕국이 점점 멋져지고 있어.');
+  view.querySelector('.kingdom-scene').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function buyItem(slot,item){
+  const st=state();
+  if(st.owned.includes(item.id)||st.gems<item.cost)return;
+  st.gems-=item.cost;st.owned.push(item.id);st[slot]=item.id;
+  const stickers=collectStickers(st);
+  saveState(st);
+  if(stickers.length)setTimeout(()=>announceStickers(stickers),1200);
+  celebrate();
+  speakLumi(slot==='hat'?item.name+' 정말 마음에 들어! 고마워.':josa(item.name,'과','와')+' 함께 다니게 됐어!');
+}
+function buyTheme(t){
+  const st=state();
+  if(st.owned.includes(t.id)||st.gems<t.cost||st.built.length<THEME_NEED)return;
+  st.gems-=t.cost;st.owned.push(t.id);st.theme=t.id;
+  const stickers=collectStickers(st);
+  saveState(st);
+  if(stickers.length)setTimeout(()=>announceStickers(stickers),1200);
+  celebrate();
+  speakLumi('와! 왕국이 '+josa(t.name.replace(' 왕국',''),'으로','로')+' 바뀌었어!');
+  view.querySelector('.kingdom-scene').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function useTheme(id){const st=state();st.theme=id;saveState(st)}
+function holdFestival(){
+  const st=state();
+  if(st.gems<FESTIVAL_COST||st.built.length<BUILDINGS.length)return;
+  st.gems-=FESTIVAL_COST;st.festivals=(st.festivals??0)+1;
+  const stickers=collectStickers(st);
+  saveState(st);
+  if(stickers.length)setTimeout(()=>announceStickers(stickers),2600);
+  const scene=view.querySelector('.kingdom-scene');
+  scene.scrollIntoView({behavior:'smooth',block:'nearest'});
+  celebrate();
+  speakLumi('왕국 축제가 시작됐어! 모두 함께 신나게 놀자!');
+  const colors=['capture','match','combo'];
+  for(let i=0;i<7;i++)setTimeout(()=>{
+    const r=scene.getBoundingClientRect();
+    burst(r.left+r.width*(.15+Math.random()*.7),r.top+r.height*(.12+Math.random()*.3),colors[i%3],i===0?'축제다!':'');
+  },400+i*450);
+}
+function wear(slot,id){
+  const st=state();
+  st[slot]=id;
+  saveState(st);
+}
+
+export function leaveOtherScreens(){
+  document.dispatchEvent(new CustomEvent('screen:leave'));
+  document.querySelector('dialog.victory[open]')?.close();
+  if(!byId('gameView').hidden)byId('backLobby').click();
+  if(!byId('activityView').hidden)byId('activityBack').click();
+}
+export function openKingdom(tab){
+  leaveOtherScreens();
+  if(tab)showTab(tab);
+  if(!view.hidden){renderKingdom();return}
+  lastView=byId('lobby');
+  lastView.hidden=true;
+  view.hidden=false;
+  renderKingdom();
+  window.scrollTo(0,0);
+  view.querySelector('[data-kingdom-back]').focus({preventScroll:true});
+}
+export function closeKingdom(){
+  showingNew.clear();
+  if(view.hidden)return;
+  view.hidden=true;
+  (lastView??byId('lobby')).hidden=false;
+  document.querySelector('[data-entrance]')?.click();
+}
+byId('brandHome').addEventListener('click',closeKingdom);
+document.addEventListener('screen:leave',()=>{if(!view.hidden){view.hidden=true}});
+
+// ---------- 프로필 관리 ----------
+const profileDialog=document.createElement('dialog');
+profileDialog.className='game-menu profile-menu';
+profileDialog.setAttribute('aria-labelledby','profileTitle');
+profileDialog.innerHTML=`
+  <div class="menu-heading"><div><p class="menu-caption">누가 할까요?</p><h2 id="profileTitle">플레이어 고르기</h2></div><button type="button" class="menu-close" aria-label="닫기" data-close>×</button></div>
+  <div class="profile-list"></div>
+  <form class="profile-edit" hidden>
+    <h3 data-edit-title></h3>
+    <label class="name-field">이름 <input name="playerName" maxlength="8" autocomplete="off" required></label>
+    <fieldset><legend>얼굴 고르기</legend><div class="avatar-grid"></div></fieldset>
+    <div class="edit-actions"><button type="button" data-cancel>취소</button><button type="submit" class="menu-primary">저장 ›</button></div>
+  </form>`;
+document.body.append(profileDialog);
+profileDialog.querySelector('[data-close]').onclick=()=>profileDialog.close();
+const list=profileDialog.querySelector('.profile-list');
+const editForm=profileDialog.querySelector('.profile-edit');
+const nameInput=editForm.querySelector('input[name=playerName]');
+let editing=null, welcome=false;
+
+function switchTo(id){
+  if(select.value===id){profileDialog.close();return}
+  const before=select.value;
+  select.value=id;
+  select.dispatchEvent(new Event('change'));
+  if(select.value===before){toast('컴퓨터가 생각 중이에요. 잠시 후 다시 바꿔 주세요.');return}
+  profileDialog.close();
+  toast(activeProfile().avatar+' '+activeProfile().name+' 차례예요!');
+}
+function renderProfiles(){
+  list.hidden=false;editForm.hidden=true;
+  byId('profileTitle').textContent='플레이어 고르기';
+  list.replaceChildren(...profiles.map(p=>{
+    const st=state(p.id);
+    const row=document.createElement('div');
+    row.className='profile-row'+(p.id===select.value?' active':'');
+    const pickBtn=document.createElement('button');
+    pickBtn.type='button';pickBtn.className='profile-pick';
+    pickBtn.innerHTML='<span class="pick-avatar" aria-hidden="true"></span><span class="pick-copy"><strong></strong><small></small></span>';
+    pickBtn.querySelector('.pick-avatar').textContent=p.avatar;
+    pickBtn.querySelector('strong').textContent=p.name+(p.id===select.value?' · 지금 플레이 중':'');
+    pickBtn.querySelector('small').textContent='💎 '+st.gems+' · 건물 '+st.built.length+'/'+BUILDINGS.length+' · 승리 '+st.wins;
+    pickBtn.onclick=()=>switchTo(p.id);
+    const edit=document.createElement('button');
+    edit.type='button';edit.className='profile-edit-btn';edit.textContent='수정';
+    edit.setAttribute('aria-label',p.name+' 이름과 얼굴 바꾸기');
+    edit.onclick=()=>openEditor(p);
+    row.append(pickBtn,edit);
+    return row;
+  }));
+  if(profiles.length<MAX_PROFILES){
+    const add=document.createElement('button');
+    add.type='button';add.className='profile-add';add.textContent='+ 새 플레이어 추가';
+    add.onclick=()=>{
+      // 부모님이 놀이 시간을 정해 두었다면 parent.js가 어른 확인을 먼저 받아요.
+      const ask=new CustomEvent('profile:add',{cancelable:true,detail:{retry:()=>add.click()}});
+      if(document.dispatchEvent(ask))openEditor(null);
+    };
+    list.append(add);
+  }
+}
+function openEditor(p){
+  editing=p;
+  list.hidden=true;editForm.hidden=false;
+  byId('profileTitle').textContent=welcome?'보드 왕국에 온 걸 환영해요!':'플레이어 고르기';
+  editForm.querySelector('[data-edit-title]').textContent=welcome?'루미: 안녕! 네 이름을 알려 줄래?':p?'플레이어 바꾸기':'새 플레이어';
+  editForm.querySelector('[data-cancel]').textContent=welcome?'나중에 할게요':'취소';
+  const used=new Set(profiles.filter(o=>o!==p).map(o=>o.avatar));
+  const chosen=p?.avatar??AVATARS.find(a=>!used.has(a))??AVATARS[0];
+  nameInput.value=p&&!/^플레이어 \d$/.test(p.name)?p.name:'';
+  editForm.querySelector('.avatar-grid').replaceChildren(...AVATARS.map(a=>{
+    const l=document.createElement('label');
+    l.innerHTML='<input type="radio" name="avatar"><span></span>';
+    l.querySelector('input').value=a;
+    l.querySelector('input').checked=a===chosen;
+    l.querySelector('span').textContent=a;
+    return l;
+  }));
+  nameInput.focus();
+}
+editForm.querySelector('[data-cancel]').onclick=()=>{
+  if(welcome){welcome=false;saveProfiles();profileDialog.close();return}
+  renderProfiles();
+};
+editForm.onsubmit=event=>{
+  event.preventDefault();
+  const name=nameInput.value.trim().slice(0,8);
+  if(!name)return;
+  const avatar=editForm.querySelector('input[name=avatar]:checked')?.value??AVATARS[0];
+  let target=editing;
+  if(target){target.name=name;target.avatar=avatar}
+  else{
+    const id=String(Math.max(0,...profiles.map(o=>Number(o.id)||0))+1);
+    target={id,name,avatar};
+    profiles.push(target);
+  }
+  saveProfiles();
+  syncSelect();
+  refreshHeader();
+  if(welcome){
+    welcome=false;
+    profileDialog.close();
+    speakLumi('반가워, '+name+'! 게임에서 보석을 모아 너만의 왕국을 지어 보자.');
+    return;
+  }
+  if(!editing)switchTo(target.id);
+  else renderProfiles();
+};
+export const listProfiles=()=>profiles.map(p=>({...p}));
+/** 이 기기에 저장된 한 아이의 기록 키를 모두 찾아요. */
+export function profileKeys(id){
+  const keys=[];
+  try{
+    for(let i=0;i<localStorage.length;i++){
+      const key=localStorage.key(i);
+      if(key==='ck-kingdom-'+id||key==='ck-session-'+id||key==='ck-usage-'+id
+        ||key.startsWith('ck-graduation-'+id+'-')||key.startsWith('ck-first-practice-'+id+'-'))keys.push(key);
+      else if(key.startsWith('ck-school-')){
+        const rest=key.slice(10);
+        // 플레이어 1은 'ck-school-chess'처럼 번호 없이 저장돼요.
+        if(id==='1'?!/^\d+-/.test(rest):rest.startsWith(id+'-'))keys.push(key);
+      }
+    }
+  }catch{}
+  return keys;
+}
+/** 플레이어와 그 기록을 지워요. 마지막 한 명은 지울 수 없어요. */
+export function deleteProfile(id){
+  if(profiles.length<=1)return false;
+  if(select.value===id){
+    const other=profiles.find(p=>p.id!==id);
+    select.value=other.id;
+    select.dispatchEvent(new Event('change'));
+    if(select.value===id)return false; // 컴퓨터가 생각 중이라 바꾸지 못했어요.
+  }
+  for(const key of profileKeys(id)){try{localStorage.removeItem(key)}catch{}}
+  profiles=profiles.filter(p=>p.id!==id);
+  saveProfiles();
+  syncSelect();
+  document.dispatchEvent(new CustomEvent('kingdom:change'));
+  return true;
+}
+
+export function openProfiles(){
+  welcome=false;
+  renderProfiles();
+  if(!profileDialog.open)profileDialog.showModal();
+}
+
+// ---------- 시작 ----------
+document.addEventListener('kingdom:change',()=>{refreshHeader();refreshLumi();if(!view.hidden)renderKingdom()});
+select.addEventListener('change',()=>document.dispatchEvent(new CustomEvent('kingdom:change')));
+refreshHeader();
+refreshLumi();
+if(firstRun){
+  saveProfiles();
+  // 처음 온 아이에게만 이름을 물어봐요. 기존 진도가 있으면 조용히 넘어가요.
+  if(!hasKey('ck-session-1')&&!hasKey('ck-active-profile')){
+    welcome=true;
+    profileDialog.showModal();
+    openEditor(profiles[0]);
+  }
+}

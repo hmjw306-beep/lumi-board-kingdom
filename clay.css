@@ -1,0 +1,224 @@
+.chess-key{display:none}
+body:has(#lobby:not([hidden]),#gameView.clay-chess:not([hidden])){
+ background:#cdd6e4;color:#29384d;
+}
+body:has(#lobby:not([hidden]),#gameView.clay-chess:not([hidden])) .kingdom-header,
+#lobby,#gameView.clay-chess{
+ --ink:#29384d;--milk:#fafbfe;--sub:#475670;--plum:#65518b;
+ font-family:Pretendard,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;
+ color:var(--ink);border-color:#bac7da;
+}
+body:has(#lobby:not([hidden]),#gameView.clay-chess:not([hidden])) .kingdom-header{
+ background:#f2f5fc;box-shadow:0 4px 16px #33436012;
+}
+:is(#lobby,#gameView.clay-chess,body:has(#lobby:not([hidden]),#gameView.clay-chess:not([hidden])) .kingdom-header) :is(h1,h2,h3,b,strong,span,p,small,label,button,select,aside){
+ color:var(--ink);text-shadow:none;font-family:inherit;border-color:#c3cee0
+}
+:is(#lobby,#gameView.clay-chess,body:has(#lobby:not([hidden]),#gameView.clay-chess:not([hidden])) .kingdom-header) :is(button,select){
+ background:var(--milk);box-shadow:0 3px 0 #aebcd3,0 5px 12px #33436012;border-radius:16px;min-height:48px;font-weight:700
+}
+:is(#lobby,#gameView.clay-chess) :is(button:active,select:active){transform:translateY(3px);box-shadow:none}
+:is(#lobby,#gameView.clay-chess) :is(small,.sample,#moveInfo,#coachText,.coach-identity span,.side-copy small){color:var(--sub);font-size:15px}
+#lobby :is(.room-doors,.puzzle-doors) button:is([data-room],[data-activity]){
+ background:var(--milk);border:0;border-radius:24px;position:relative;overflow:hidden;padding:0 12px 14px;justify-content:flex-end;box-shadow:0 8px 22px #33436021
+}
+#lobby :is(.room-doors,.puzzle-doors) button:is([data-room],[data-activity])::before{
+ content:"";position:absolute;inset:0 0 88px;background:var(--preview) center/cover no-repeat #cdd6e4;opacity:1;transform:none;filter:none;z-index:0
+}
+#lobby :is(.room-doors,.puzzle-doors) button::after{display:none}
+#lobby :is(.room-doors,.puzzle-doors) button :is(b,strong){font-size:26px}
+#lobby .lobby-feature{background:#eaf0fc;border-radius:24px;border:0;box-shadow:0 8px 22px #33436021}
+#lobby .lobby-feature::before{background:var(--cover) 72% center/auto 108% no-repeat;filter:none}
+#lobby .lobby-feature::after{background:linear-gradient(90deg,#fafbfe 3%,#fafbfeee 26%,transparent 52%,transparent 74%,#eaf0fc)}
+#lobby .game-library,#gameView.clay-chess aside{background:none;border:0;box-shadow:none}
+#lobby .game-library button{overflow:hidden;background:#fafbfe;border:3px solid transparent}
+#lobby .game-library button[aria-pressed=true]{border-color:#65518b}
+#lobby :is(.game-card-copy,.game-card-name,.side-copy,.door-copy){background:none}
+#gameView.clay-chess :is(.coach,.stage,.stage-top,.learning-strip,.board-status,.camera,.match-controls,.assist,.board-lesson,.chess-views,.danger-legend){
+ background:#fafbfe;color:#29384d;border-color:#c3cee0;box-shadow:none
+}
+#gameView.clay-chess :is(.stage,.coach){border-radius:24px;box-shadow:0 8px 22px #33436021}
+#gameView.clay-chess #viewport{background:#cdd6e4}
+#gameView.clay-chess #turn{background:#d6efe2;color:#005344}
+#gameView.clay-chess #turn.in-check{background:#951938;color:white}
+#gameView.clay-chess .legend{display:flex;gap:10px;flex-wrap:wrap;font-size:15px}
+#gameView.clay-chess .legend span{display:inline-flex;align-items:center;gap:5px;color:#583580}
+#gameView.clay-chess .legend i{background:#005344;border:0;border-radius:50%;width:13px;height:13px;box-shadow:none}
+#gameView.clay-chess .legend .capture-swatch{background:none;border:4px double #81351c}
+#gameView.clay-chess .legend span:nth-child(4){color:#951938}
+#gameView.clay-chess .legend span:last-child{color:#70400e}
+#lobby #lobbyMatch,#gameView.clay-chess :is(#matchStart,.camera button[aria-pressed=true],.chess-views button[aria-pressed=true],.primary){background:#65518b;color:white}
+:is(#lobby,#gameView.clay-chess) button:disabled{background:#dfe4eb!important;color:#536178!important;opacity:1;box-shadow:none;transform:none}
+@media(max-width:740px){
+ #lobby .lobby-feature::after{background:linear-gradient(0deg,#fafbfe 15%,#fafbfecc 44%,transparent 76%)}
+}
+#lobby :is(.room-doors,.puzzle-doors) button:is([data-room],[data-activity]){
+ min-height:clamp(226px,36vw,360px);justify-content:center;align-content:end;gap:4px;text-align:center
+}
+#lobby :is(.room-doors,.puzzle-doors) button:is([data-room],[data-activity])::before{background-size:contain;background-color:#cdd6e4}
+#lobby .room-doors button[data-room=strategy]::before{background-size:auto 119%}
+#lobby :is(.side-badge,.game-tab-icon,.door-gems){background:#e2e9f7;color:#493967;border:0}
+#lobby .side-door.ready,#lobby .kingdom-door.ready{animation:none;border:2px solid #8166a5}
+#lobby .lobby-feature::before,#lobby .lobby-feature::after{box-shadow:none}
+#lobby .lobby-feature[data-feature=chess]::before{background-position:62% center}
+#lobby .game-library [data-game=chess] img{object-position:center}
+#gameView.clay-chess #chessViews button{min-width:48px}
+@media(min-width:980px) and (min-height:710px){
+ body:not(.board-focus) #gameView.clay-chess #viewport{height:clamp(360px,calc(100dvh - 348px),850px)}
+}
+@media(max-width:620px){
+ #lobby :is(.room-doors,.puzzle-doors) button:is([data-room],[data-activity])::before{inset:0 0 110px;background-size:cover}
+ #lobby :is(.room-doors,.puzzle-doors) button :is(b,strong){font-size:19px}
+}
+#lobby #roomEntrance button[data-room],#lobby .puzzle-doors button[data-activity]{
+ min-height:clamp(226px,36vw,360px)!important
+}
+#lobby #roomEntrance button[data-room]::before,#lobby .puzzle-doors button[data-activity]::before{
+ display:block;width:auto;height:auto;pointer-events:none
+}
+#lobby .lobby-copy p{max-width:clamp(190px,27vw,340px)}
+#gameView.clay-chess #graphicsNote{background:#e2e9f7;color:#475670}
+#lobby .lobby-feature::after{box-shadow:none}
+@media(min-width:741px){
+ #lobby .lobby-feature::after{background:linear-gradient(90deg,#fafbfe 0%,#fafbfef5 31%,transparent 46%,transparent 76%,#eaf0fc)}
+}
+#lobby #roomEntrance button[data-room=strategy]::before{background-size:auto 106%}
+#lobby #roomEntrance button[data-room=puzzle]::before,#lobby .puzzle-doors button[data-activity=maze]::before{background-size:auto 104%}
+@media (orientation:landscape){
+ #lobby #roomEntrance{padding-block:12px}
+ #lobby #roomEntrance img{width:clamp(86px,15vh,144px)}
+ #lobby #roomEntrance button[data-room]{min-height:clamp(224px,39vh,350px)!important}
+}
+body:has(#gameView.clay-chess:not([hidden])) :is(#matchSetup,#promotionChoice){
+ background:#fafbfe;color:#29384d;border:1px solid #bcc9df;border-radius:24px;box-shadow:0 12px 36px #29384d33
+}
+body:has(#gameView.clay-chess:not([hidden])) :is(#matchSetup,#promotionChoice) :is(h2,p,legend,span,label,button,.menu-footer,.menu-heading){
+ color:#29384d;background:#fafbfe;border-color:#bac7da;text-shadow:none
+}
+body:has(#gameView.clay-chess:not([hidden])) :is(#matchSetup,#promotionChoice) :is(button.menu-primary,label:has(input:checked),input:checked+span){
+ background:#65518b;color:white
+}
+body:has(#gameView.clay-chess:not([hidden])) #matchSetup label :is(strong,small){color:inherit}
+
+/* Shared daylight shell remains mounted as rooms switch. */
+html body,body #splash{background:#cdd6e4!important;color:#29384d!important}
+html body .kingdom-header{
+ --ink:#29384d;--milk:#fafbfe;--sub:#475670;--plum:#65518b;
+ background:#f2f5fc;border-color:#bac7da;box-shadow:0 4px 16px #33436012
+}
+body .kingdom-header :is(b,strong,button,span,select),body .kingdom-header #brandHome{
+ color:#29384d;text-shadow:none;border-color:#c3cee0
+}
+body .kingdom-header :is(button,select),body .kingdom-header #brandHome{
+ background:#fafbfe;box-shadow:0 3px 0 #aebcd3;border-radius:16px;min-height:48px
+}
+html body :is(.kingdom-header,#gameView,.kingdom-lobby,dialog){
+ font-family:Pretendard,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;
+ color:#29384d
+}
+html body dialog[open]{
+ background:#fafbfe;color:#29384d;border:1px solid #bcc9df;border-radius:24px;
+ box-shadow:0 16px 42px #34435d40;accent-color:#65518b
+}
+html body dialog::backdrop{background:#6478956b;backdrop-filter:blur(5px)}
+html body dialog[open] :is(form,fieldset,section,article,.menu-heading,.menu-footer,.settings-list,.victory-card,.view-choices,.gate-body,.edit-actions,.parent-body,.about-body,.profile-edit,.school-body){
+ background:#fafbfe;box-shadow:none;border-color:#ccd6e7
+}
+html body :is(dialog[open],#activityView,#kingdomView,#adventureView,#gameView) :is(h1,h2,h3,h4,legend,th,td,p,small,label,strong,b,summary,pre,li,.menu-caption,.graphics-stat,.activity-status,.sample,.coach-identity span,.room-heading,.turn,.victory-card,.menu-heading,.parent-row,.node-label,.adventure-stars,.kingdom-gems,.beginner-feedback){
+ color:#29384d;text-shadow:none;border-color:#c4d0e2
+}
+html body dialog[open] :is(.stat,.parent-summary,.daily-done,.rest-today,.about-text,.reward-bonus,.reward-line,.gate-question,.node-body,.profile-list,.star-rules,.settings-list label,.school-audio,.lesson-copy,.voice-status){
+ background:#eaf0f9;color:#354760;border-color:#c8d4e5
+}
+body dialog[open] :is(.settings-list label,.gate-question){border-radius:12px;padding:8px 12px;margin-bottom:5px}
+html body :is(dialog[open],#gameView,#activityView,#kingdomView,#adventureView) :is(select,input:not([type=checkbox],[type=radio]),button:not(.sq,.pt,.jewel-art,.treasure-face,.map-node,.plot,.memory-card,.maze-pin,.reversi-board button,.workshop-table button,.beginner-reversi button,.memory-board button,.demo-board button)){
+ background:#f5f7fd;color:#29384d;border:1px solid #bfcbdf;border-radius:15px;
+ text-shadow:none;box-shadow:0 3px 0 #bdcbe0;font-family:inherit
+}
+html body dialog[open] :is(button,select,input:not([type=checkbox],[type=radio])):not(.sq,.pt,.demo-board button){min-height:46px}
+html body dialog[open] :is(button,label,span):not(.piece,.stone,.reversi-disc,.daily-board span,.demo-board span,.lumi-icon) :is(strong,small,b,span):not(.piece,.stone,.reversi-disc,.lumi-icon){color:inherit;text-shadow:none}
+html body :is(dialog[open],#activityView,#kingdomView,#adventureView,#gameView) :is(button.menu-primary,button[data-rematch],button[aria-selected=true],button[aria-pressed=true],button.primary,#matchStart,.avatar-grid label:has(input:checked),.opponent-grid label:has(input:checked),.view-choices button.active){
+ background:#65518b;color:white;border-color:#65518b;box-shadow:0 3px 0 #493665
+}
+html body dialog[open] :is(.avatar-grid,.opponent-grid) label{background:#e4ebf7;color:#29384d;border-color:#acbcd6}
+html body dialog[open] :is(.gate-error,.parent-danger){color:#951938}
+html body dialog[open] button:disabled:not(.sq,.pt,.jewel-art,.treasure-face){color:#536178;background:#dfe4eb;opacity:1;box-shadow:none}
+html body dialog[open] .beginner-reversi>*{background:#93cabe;color:#005344}
+html body dialog[open] .daily-board{border-color:#b5a3cd}
+html body dialog[open] .daily-board .sq.light{background:#fff2db}
+html body dialog[open] .daily-board .sq.dark{background:#97b6ce}
+html body #gameView :is(.coach,.stage,.stage-top,.learning-strip,.board-status,.camera,.match-controls,.assist,.board-lesson,.danger-legend,.trial-next,.graphics-note,.turn),
+html body :is(#activityView,#kingdomView,#adventureView) :is(.activity-intro,.activity-body,.activity-toolbar,.activity-status,.shop-card,.dress-stage,.sticker,.adventure-tip,.kingdom-panel,.kingdom-gems,.adventure-stars){
+ background:#fafbfe;color:#29384d;border-color:#bacbe0;text-shadow:none;box-shadow:none
+}
+html body #gameView :is(.coach,.stage),html body #activityView :is(.activity-intro,.activity-body){border-radius:23px;box-shadow:0 7px 18px #34435d1a}
+html body #gameView aside{background:none;border:0;box-shadow:none}
+#activityView[data-game=reversi] .reversi-board{
+ border:7px solid #b5a3cd;border-radius:18px;padding:7px;gap:2px;
+ background:#558d88;box-shadow:0 6px 0 #9785b6,0 10px 20px #34435d32;overflow:hidden
+}
+#activityView .reversi-board button{background:#9ad0bf;border-radius:3px;box-shadow:inset 0 2px #ffffff40}
+#activityView .reversi-board button:enabled:hover{background:#cbecdc}
+#activityView .reversi-board :is(.reversi-black,.reversi-white){box-shadow:0 3px 0 #33436080,0 5px 6px #25445a42}
+#activityView .reversi-black{background:radial-gradient(circle at 65% 24%,#586980,#273346 80%)}
+#activityView .reversi-white{background:radial-gradient(circle at 65% 24%,#fffef6,#eee5d6 80%)}
+#activityView .reversi-hint{background:#005344}
+#activityView .reversi-danger{background:#951938;outline:2px solid white}
+#lobby #roomEntrance button[data-room=puzzle]::before,#lobby .puzzle-doors button[data-activity]::before{
+ background-size:cover;background-position:center;transform:scale(1.045);transform-origin:center bottom
+}
+#lobby :is(.room-doors,.puzzle-doors) :is(small,strong){position:relative;z-index:1}
+#lobby .game-library :is(.reversi-cover,.workshop-emblem){background-size:contain;background-color:#cdd6e4;background-position:center;background-repeat:no-repeat}
+#lobby .game-library img{object-fit:contain;background:#cdd6e4}
+#lobby .game-library .workshop-emblem{font-size:0}
+#lobby .game-library :is(.workshop-emblem,.reversi-cover)::after{content:none}
+#gameView.clay-chess #turn.in-check{color:white;background:#951938}
+:root{color-scheme:light;--muted:#475670}
+html body header.kingdom-header .header-tool,html body .kingdom-header button.header-tool{
+ color:#29384d!important;background:#fafbfe!important;border-color:#c3cee0;box-shadow:0 3px #acbcd4
+}
+html body .kingdom-header .header-tool :is(span,b){color:#29384d}
+html body dialog[open]::backdrop{background:#52688852;backdrop-filter:blur(4px)}
+html body dialog.victory[open] .victory-card{background:#fafbfe;box-shadow:none;border:0}
+html body dialog.victory[open] .victory-crown{background:#ffecbf;color:#784923;border:3px solid #e0af68;box-shadow:0 6px #ecd4b2}
+html body dialog.victory[open] :is(.reward-box,.reward-summary,.reward-amount,.reward-bonus,.reward-journey,.reward-note){background:#ebf1fb;color:#354760}
+html body dialog[open] a{color:#53407e;text-decoration:underline}
+html body dialog[open] .menu-close{width:auto;min-width:48px;padding-inline:12px;white-space:nowrap}
+html body dialog[open] .lesson-card{color:#29384d;background:#edf2fc;border-color:#c6d0de}
+html body dialog[open] :is(.lesson-question,.lesson-feedback,.gate-question span,.gate-question input,.about-text,.parent-stats small,.week-chart span){color:#354760}
+html body dialog[open] :is(input[type=text],input[name=playerName],input[name=answer]){background:white;color:#29384d}
+html body #gameView :is(#moveInfo,#resumeState,.legend span,.assist span,.board-status span){color:#475670;text-shadow:none}
+html body #gameView .board-status #turn.in-check{color:white}
+html body #gameView .legend :is(.move-swatch,.capture-swatch){border-color:#005344}
+html body #gameView .legend .capture-swatch{border-color:#81351c}
+#kingdomView .scene-empty,#adventureView .node-label{background:#fafbfef0;color:#354760;box-shadow:0 4px 10px #34435d21}
+#kingdomView :is(.shop-card,.sticker,.dress-shop,.shop-info,.sticker-summary,.kingdom-tabs,.shop-card span,.plot-label){color:#354760;text-shadow:none}
+#kingdomView .shop-card:disabled{opacity:1;background:#e3eaf5}
+#kingdomView .shop-card:disabled :is(small,strong){color:#475670}
+#kingdomView .kingdom-scene{border-color:#b5a3cd}
+#kingdomView .kingdom-tabs button[aria-selected=true] *{color:white}
+#adventureView .adventure-map{background:linear-gradient(145deg,#cbdfae,#a5cfbd);border:5px solid #eef5ff;box-shadow:0 8px 16px #34435d24}
+#adventureView .node-disc{background:#e6ebf7;border-color:#bac7da}
+#adventureView .node-icon,#adventureView .node-stars{color:#674a42;text-shadow:none}
+#adventureView .road{stroke:#fff5df}
+#adventureView .road-done{stroke:#65518b}
+#adventureView .map-node.current .node-disc{background:#fff0c7;border-color:#94653f}
+#activityView .terrain-maze.valley{background-color:#cdd6e4;border:4px solid #b5a3cd;box-shadow:0 6px #acb9cf}
+#activityView .valley .maze-pin:not([data-mark=chest]){background:#edf5ff;border-color:#778ba9;color:#354760}
+#activityView .valley .maze-pin.maze-pin-active:not([data-mark=chest]){background:#65518b;color:white;border-color:#fff5df}
+#activityView .memory-board button{background:transparent;box-shadow:none}
+#activityView .memory-back{background:radial-gradient(circle at 50% 45%,#fff0bc 0 26%,#f4cb7b 27% 30%,transparent 31%),linear-gradient(145deg,#d6c5ed,#b0a2d4);color:#795031;border:4px solid #f5f1ff;box-shadow:0 4px 0 #897cb2,inset 0 0 0 3px #aa99ca;font-size:clamp(20px,4vw,50px)}
+#activityView .memory-front{background:#e4ecfa;border-color:#b5a3cd}
+#activityView[data-game=workshop] .activity-body{background:#f4f6ff;box-shadow:none;border:2px solid #c1cbe0}
+#activityView .workshop-table :is(.workshop-hand,.workshop-bank,.workshop-card,.workshop-reserved,.workshop-market,.workshop-shelf,.workshop-actions){background:#e3ebf8;border-color:#b4c1dc;box-shadow:none;color:#29384d}
+#activityView .workshop-table .workshop-card{background:white;border:2px solid #c2cce2}
+#activityView .workshop-table .affordable{border-color:#26775f}
+#activityView :is(.workshop-table,.assay) :is(.mint,.mint b,h4,small){color:#29384d}
+#activityView .workshop-bank [data-gem] b,#activityView .jewel-art :is(strong,.mint){background:#fafbfe;color:#29384d;border-color:#b4c1dc}
+#activityView .workshop-table button:not(.jewel-art,.treasure-face,[data-gem]){background:#fafbfe;color:#354760;border-color:#bacbe0}
+#activityView .workshop-table button[disabled]:not(.jewel-art,.treasure-face,[data-gem]){background:#dfe4eb;color:#536178;opacity:1}
+#activityView .workshop-table .workshop-actions button:first-child:enabled{background:#65518b;color:white}
+html body #activityView .assay button:is(.jewel-art,.treasure-face){background-image:url(foundation-treasures.webp);background-size:600% 400%;opacity:1}
+html body dialog.victory[open] .reward-gain{background:#e4f4ef;border-color:#a7d3c8}
+html body dialog.victory[open] .reward-gain :is(p,span,.reward-goal){color:#254d50;text-shadow:none;background:transparent}
+html body #kingdomToast,body .lumi-bubble p,body .voice-replay{background:#fafbfe;color:#29384d;border-color:#bac7da;box-shadow:0 5px 16px #34435d30;text-shadow:none}

@@ -1,0 +1,154 @@
+/* A single type treatment, independent of the active room. */
+html body header.kingdom-header #brandHome,html body #brandHome :is(span,b){
+ font-family:Pretendard,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif!important;
+ font-weight:800;letter-spacing:-.025em;font-size:clamp(15px,2vw,22px);line-height:1.25;color:#29384d
+}
+#options .settings-list input[type=checkbox]{background:#b3bfd3;border:1px solid #7889a4;box-shadow:inset 0 2px 3px #53617824}
+#options .settings-list input[type=checkbox]:checked{background:#65518b;border-color:#584479}
+#options .settings-list input[type=checkbox]::before{background:#fffdf8;box-shadow:0 2px 3px #3645654d}
+#options .settings-list input:focus-visible{outline:3px solid #005344}
+/* Two by three picture-map atlas. Extra bleed prevents adjacent panels peeking through. */
+html body #activityView .terrain-maze.valley[data-region]{
+ background-image:url(lands.webp);background-repeat:no-repeat;background-size:202% 304%;background-position:0.5% .4%;
+}
+html body #activityView .terrain-maze.valley[data-region="1"]{background-position:99.5% .4%}
+html body #activityView .terrain-maze.valley[data-region="2"]{background-position:.5% 50%}
+html body #activityView .terrain-maze.valley[data-region="3"]{background-position:99.5% 50%}
+html body #activityView .terrain-maze.valley[data-region="4"]{background-position:.5% 99.6%}
+#activityView .valley::before{background:none}
+#activityView .valley .maze-pin{box-shadow:0 3px 7px #34435d35}
+#adventureView .adventure-tip{background:none!important;border:none;padding:5px 0 10px;color:#354760}
+#adventureView .adventure-map{background:#c1dd90;box-shadow:0 8px 24px #63768b27;border:4px solid #f5f8ff}
+#adventureView .map-node .node-disc{box-shadow:0 5px 12px #34435d35,inset 0 2px 3px #ffffff96;animation:none;border:2px solid #fffefa}
+#adventureView .map-node.current .node-disc{box-shadow:0 0 0 4px #fff2bbab,0 6px 16px #5f493b45;border-color:#a46536}
+#adventureView .road{stroke:#fdf1ce;stroke-opacity:.94}
+#adventureView .node-label{font-size:14px}
+#adventureView .node-stars{background:#fafbfedb;border-radius:10px;padding:0 5px}
+#adventureView .node-stars:empty{display:none}
+/* Village scenes have a fixed building footprint in every season. */
+#kingdomView .kingdom-scene{
+ aspect-ratio:1.6;max-width:1000px;margin-inline:auto;background:#cdd6e4 url(seasons.webp) .4% .4%/202% 202% no-repeat;
+ box-shadow:0 8px 24px #34435d20;border:none
+}
+#kingdomView .kingdom-scene[data-theme=summer]{background-position:99.6% .4%}
+#kingdomView .kingdom-scene[data-theme=autumn]{background-position:.4% 99.6%}
+#kingdomView .kingdom-scene[data-theme=winter]{background-position:99.6% 99.6%}
+#kingdomView .kingdom-scene::before,#kingdomView .kingdom-scene::after{content:none}
+#kingdomView .kingdom-scene :is(.scene-hill,.scene-sun){display:none}
+#kingdomView .scene-empty{top:16%;font-size:clamp(12px,1.7vw,17px)}
+#kingdomView .scene-plots{inset:16% 3% 19%}
+#kingdomView .plot{filter:drop-shadow(-3px 5px 4px #37463742)}
+#kingdomView .plot.built{width:calc(12.7% * var(--s));aspect-ratio:1}
+#kingdomView .plot.built:not(.fresh){animation:none}
+#kingdomView .plot .town-piece{width:100%;height:100%}
+#kingdomView .plot:not(.built){background:#fff7ce45;border:2px dashed #ffffffa6;box-shadow:0 2px 4px #58784432}
+.town-piece{background:url(town.webp) no-repeat;background-size:400% 300%}
+#kingdomView .shop-card .season-piece{background:url(seasons.webp) no-repeat;background-size:200% 200%;width:100px;height:62px;border-radius:12px}
+#kingdomView .shop-card.locked .shop-icon{filter:none}
+#kingdomView .scene-plots .plot:nth-child(12){left:47%;top:56%}
+#kingdomView .scene-plots .plot:nth-child(11){left:68%;top:40%}
+#kingdomView .scene-plots .plot:nth-child(3){left:34%;top:94%}
+/* Workshop art is independent of the maze and memory atlases. */
+html body #activityView[data-game=workshop] :is(.jewel-art,.treasure-face),html body #activityView[data-game=workshop] .assay button:is(.jewel-art,.treasure-face){
+ background-image:url(jewels.webp);background-size:600% 400%;background-color:#fff6e9;box-shadow:inset 0 0 0 1px #bcabc64a;
+}
+html body #activityView .workshop-bank button[data-gem]{color:#29384d!important;background:#f9fbff;border:1px solid #b4c4dd;opacity:1;padding:7px 4px;border-radius:14px;box-shadow:0 3px 0 #cbd4e6}
+html body #activityView .workshop-bank button[data-gem][aria-pressed=true]{border:2px solid #65518b;background:#ede3ff;box-shadow:inset 0 0 0 1px #65518b}
+#activityView .mint.coin0{--gem-x:40%}
+#activityView .mint.coin1{--gem-x:60%}
+#activityView .mint.coin2{--gem-x:80%}
+#activityView .mint.coin3{--gem-x:100%}
+html body #activityView .mint>i{background: url(badges.webp) var(--gem-x) 100%/600% 400% no-repeat;border:none;color:transparent;font-size:0;box-shadow:none;border-radius:0;filter:drop-shadow(0 2px 1px #35476033)}
+html body #activityView .workshop-bank .mint>i{width:clamp(32px,4vw,52px)}
+html body #activityView .workshop-bank .mint b{background:#fffefa;border:1px solid #acbbd4;border-radius:14px;bottom:-3px;right:-3px}
+html body #activityView .jewel-art :is(strong,.mint){border-radius:8px;background:#fffefaeb;box-shadow:0 2px 5px #34435d1c}
+body .lumi-icon.i1f430{background-image:url(badges.webp);background-size:600% 400%;background-position:0% 0.00000%}
+body .lumi-icon.i1f43b{background-image:url(badges.webp);background-size:600% 400%;background-position:20% 0.00000%}
+body .lumi-icon.i1f98a{background-image:url(badges.webp);background-size:600% 400%;background-position:40% 0.00000%}
+body .lumi-icon.i1f43c{background-image:url(badges.webp);background-size:600% 400%;background-position:60% 0.00000%}
+body .lumi-icon.i1f42f{background-image:url(badges.webp);background-size:600% 400%;background-position:80% 0.00000%}
+body .lumi-icon.i1f438{background-image:url(badges.webp);background-size:600% 400%;background-position:100% 0.00000%}
+body .lumi-icon.i1f427{background-image:url(badges.webp);background-size:600% 400%;background-position:0% 33.33333%}
+body .lumi-icon.i1f981{background-image:url(badges.webp);background-size:600% 400%;background-position:20% 33.33333%}
+body .lumi-icon.i26ab{background-image:url(badges.webp);background-size:600% 400%;background-position:40% 33.33333%}
+body .lumi-icon.i26aa{background-image:url(badges.webp);background-size:600% 400%;background-position:60% 33.33333%}
+body .lumi-icon.i1f3ef{background-image:url(badges.webp);background-size:600% 400%;background-position:80% 33.33333%}
+body .lumi-icon.i1f504{background-image:url(badges.webp);background-size:600% 400%;background-position:100% 33.33333%}
+body .lumi-icon.i1f0cf{background-image:url(badges.webp);background-size:600% 400%;background-position:0% 66.66667%}
+body .lumi-icon.i1f4d6{background-image:url(badges.webp);background-size:600% 400%;background-position:20% 66.66667%}
+body .lumi-icon.i1f512{background-image:url(badges.webp);background-size:600% 400%;background-position:40% 66.66667%}
+body .lumi-icon.i1f3d7{background-image:url(badges.webp);background-size:600% 400%;background-position:60% 66.66667%}
+body .lumi-icon.i2728{background-image:url(badges.webp);background-size:600% 400%;background-position:80% 66.66667%}
+body .lumi-icon.i1f4d2{background-image:url(badges.webp);background-size:600% 400%;background-position:100% 66.66667%}
+body .lumi-icon.i1f46a{background-image:url(badges.webp);background-size:600% 400%;background-position:0% 100.00000%}
+body .lumi-icon.i2139{background-image:url(badges.webp);background-size:600% 400%;background-position:20% 100.00000%}
+body .lumi-icon.i1f3e1{background:url(town.webp) 0 0/400% 300% no-repeat}
+body .lumi-icon.i2b50{background:url(badges.webp) 80% 66.66667%/600% 400% no-repeat}
+body .lumi-icon.i231b,body .lumi-icon.i23f0{background:url(jewels.webp) 100% 100%/600% 400% no-repeat;border-radius:50%}
+body .lumi-icon{font-style:normal;white-space:nowrap;text-shadow:none!important;color:transparent!important}
+body .avatar-grid .lumi-icon{height:40px;width:40px}
+body .adventure-games .lumi-icon,body .kingdom-tabs .lumi-icon{width:26px;height:26px;vertical-align:middle}
+#kingdomView .kingdom-tabs button{display:flex;align-items:center;justify-content:center;gap:6px}
+#kingdomView .kingdom-tabs button .lumi-icon{filter:drop-shadow(0 2px 2px #3a2c5c33)}
+
+html body #activityView .workshop-bank .workshop-actions button[data-gem][aria-pressed]{background:#fafbfe!important;color:#29384d!important;opacity:1}
+html body #activityView .workshop-bank .workshop-actions button[data-gem][aria-pressed=true]{background:#e3d8f7!important;border:2px solid #65518b}
+html body #activityView .workshop-bank .workshop-actions button[data-gem]:disabled{background:#dfe4eb!important;color:#475670!important}
+html body #activityView .memory-front .treasure-face{background-image:url(jewels.webp)}
+#activityView .valley .maze-pin[data-mark=chest]{background-image:url(jewels.webp);background-color:#fff4da;border-color:#ad7942}
+html body #activityView .valley .maze-pin[data-mark=chest].maze-pin-active{background-image:url(jewels.webp);box-shadow:0 0 0 4px #fff3a0}
+html body dialog.daily-menu[open] .daily-board[data-type=gomoku]{background:#ffedd0;border-color:#b5a3cd;box-shadow:0 4px 0 #9582af}
+html body dialog.daily-menu[open] .daily-board .pt{background-image:linear-gradient(#515169,#515169),linear-gradient(#515169,#515169)}
+html body dialog.daily-menu[open] .daily-board .black{background:radial-gradient(circle at 60% 25%,#54647b,#273346 75%)}
+html body dialog.daily-menu[open] .daily-board .white{background:radial-gradient(circle at 60% 25%,#fffef9,#ece4d9 75%)}
+html body #adventureView .adventure-games button[aria-selected=true] :is(strong,small){color:white}
+.lumi-actor{position:absolute;pointer-events:none;width:clamp(78px,12vw,136px);aspect-ratio:1;translate:-50% -90.6%;z-index:2;background-repeat:no-repeat}
+.terrain-maze .lumi-actor canvas{display:block;width:100%;height:100%;pointer-events:none}
+.path-prop{display:none;position:absolute;pointer-events:none;translate:-50% -86%;width:10%;aspect-ratio:1}
+.valley .path-prop{display:block}
+.terrain-maze .maze-pin-active{z-index:5}
+#brandHome .crest svg{display:block;width:34px;height:34px}
+#lobby .game-tab-icon svg{width:88%;height:88%}
+#lobby .game-tab-icon.gem-symbol{background:url(badges.webp) 40% 100%/600% 400% no-repeat}
+.parent-open::before{content:"";display:inline-block;vertical-align:middle;width:30px;height:30px;background:url(badges.webp) 0 100%/600% 400% no-repeat;margin-right:6px}
+#options #aboutOpen::before{background:none;content:none}
+#options #aboutOpen svg{display:inline-block;vertical-align:middle;width:27px;height:27px;margin-right:8px}
+#performance{display:none}
+/* Feather at the actual image edges. No separate right-hand panel. */
+#lobby #lobbyFeature[data-feature]{background:#cdd6e4;isolation:isolate}
+#lobby #lobbyFeature[data-feature]::before{
+ inset:auto;top:50%;left:57%;transform:translate(-50%,-50%);width:54%;max-height:100%;aspect-ratio:868/492;
+ background:var(--cover) center/100% 100% no-repeat;
+ mask-image:radial-gradient(ellipse 50% 64%,black 80%,transparent 100%);
+ -webkit-mask-image:radial-gradient(ellipse 50% 64%,black 80%,transparent 100%);
+}
+#lobby #lobbyFeature[data-feature]::after{background:linear-gradient(90deg,#fafbfe 12%,#fafbfeeb 26%,transparent 47%)}
+#lobby .lobby-lumi::before{display:none}
+@media(max-width:660px){
+ #lobby #lobbyFeature[data-feature]::before{top:29%;left:50%;width:75%;max-height:56%}
+ #lobby #lobbyFeature[data-feature]::after{background:linear-gradient(0deg,#fafbfe 36%,transparent 60%)}
+}
+#adventureView .adventure-map{isolation:isolate;background:#badc9d}
+#adventureView .map-meadow{position:absolute;inset:0;overflow:hidden;z-index:-1;pointer-events:none}
+#adventureView .verge{stroke:#9c8356;stroke-width:30}
+#adventureView .paving{stroke:#efcc86;stroke-width:26}
+#adventureView .road{stroke:#fff2c1;stroke-width:19;stroke-dasharray:7 3;stroke-linecap:butt}
+#adventureView .node-label{background:#fffdf3;color:#304457;box-shadow:0 2px 5px #3e5a4c35}
+.map-meadow span{position:absolute;aspect-ratio:1;translate:-50% -50%;filter:drop-shadow(-3px 5px 3px #46623540)}
+#adventureView .lumi-actor{width:84px;z-index:4}
+.maze-waypoints :is(.lumi-actor,.maze-lumi-shadow){left:0;top:0;will-change:transform}
+#lobby .kingdom-door .door-gems{background:transparent;box-shadow:none}
+/* The sign is attached to the button so its full area responds to touch. */
+#activityView .terrain-maze .maze-pin.junction::after{
+ content:"";position:absolute;right:-9px;top:-10px;width:20px;height:20px;border:2px solid #fffbdf;border-radius:50%;
+ background:#ffcf76 center/15px 15px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 14V8L2 2M8 8l6-6' fill='none' stroke='%23674026' stroke-width='2.8' stroke-linecap='round'/%3E%3C/svg%3E");
+ box-shadow:0 1px 3px #57341d88;
+}
+#activityView .terrain-maze .maze-pin.junction.maze-pin-active{
+ min-width:52px;min-height:52px;font-weight:850;box-sizing:border-box;
+}
+#activityView .terrain-maze .maze-pin.junction.maze-pin-active:not([data-mark=chest]):not(.maze-pin-locked){
+ background:linear-gradient(#fff9d8,#ffdb88);color:#53361e;text-shadow:none;border:3px solid #fffced;
+ box-shadow:0 0 0 2px #a56730,0 4px 9px #60361666;
+}
+#activityView .maze-pin.junction.maze-pin-active[data-mark=key]::before{filter:brightness(.45)}
