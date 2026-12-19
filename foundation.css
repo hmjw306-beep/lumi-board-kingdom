@@ -32,7 +32,16 @@ button,input,select,textarea{word-break:inherit}
  grid-row:2;font-size:.83rem!important;text-decoration:underline;background:transparent!important;
  border:0!important;box-shadow:none!important;color:#33496d!important;
 }
-.victory :is([data-next],[data-kingdom]){display:none!important}
+.victory [data-kingdom]{display:none!important}
+.victory [data-next][hidden]{display:none!important}
+/* 단계를 성공하면: 위 줄 [다시 하기][다음 단계], 아래 줄에 홈으로·지도 살펴보기·단계 바꾸기 */
+.victory.has-next .foundation-result{grid-template-columns:1fr 1fr 1fr;row-gap:10px}
+.victory.has-next .foundation-result [data-rematch]{grid-area:1/1/2/2;background:#fff!important;color:#4b3a74!important;border:2px solid #8f7cc0!important}
+.victory.has-next .foundation-result [data-next]{grid-area:1/2/2/4;font-weight:800}
+.victory.has-next .foundation-result [data-home]{grid-area:2/1}
+.victory.has-next .foundation-result [data-review]{grid-area:2/2}
+.victory.has-next .foundation-result [data-difficulty]{grid-area:2/3}
+.victory.has-next .foundation-result [data-home]{font-size:.83rem!important;text-decoration:underline;background:transparent!important;border:0!important;box-shadow:none!important;color:#33496d!important}
 .victory .victory-crown .art{width:46px;height:46px}
 @media(max-width:720px){
  #activityView #activityContent{display:flex;flex-direction:column}
@@ -387,3 +396,4 @@ html body #kingdomView .plot:not(.built)::before{content:"";position:absolute;le
 html body #activityView .sp-deck button{min-height:42px;font-size:12px}
 #activityView .sp-deck small,#activityView .sp-need,#activityView .sp-bank-gems small{font-size:12px}
 #activityView .sp-card h4{font-size:13px}
+html body .victory.has-next .foundation-result [data-next]{background:#65518b!important;color:#fff!important;border:0!important;box-shadow:0 3px 0 #3f3160!important;min-height:50px;font-size:1.05rem!important}

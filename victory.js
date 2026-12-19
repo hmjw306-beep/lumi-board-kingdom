@@ -59,7 +59,7 @@ export function hideVictory(){
 
 export function showVictory({title,detail,kind='win',sound=false,restartMatch,changeDifficulty,difficultyText='난이도 바꾸기',icon,againText='다시 시작',question='한 판 더 할까요?',reviewText='판 살펴보기',reward}){
   const next=panel.querySelector('[data-next]');
-  next.hidden=true;next.onclick=null;
+  next.hidden=true;next.onclick=null;panel.classList.remove('has-next');
   if(kind==='win'&&reward?.puzzle&&['maze','memory'].includes(reward.id)){
     const select=document.querySelector('#activityContent .activity-toolbar select');
     if(select){
@@ -70,6 +70,8 @@ export function showVictory({title,detail,kind='win',sound=false,restartMatch,ch
         unlocked.disabled=false;
         unlocked.textContent=unlocked.textContent.replace(/ · 잠김$/,'');
       }
+      // 마지막 단계가 아니면 '다음 단계' 버튼을 보여 줘요.
+      if(select.selectedIndex+1<select.options.length){next.hidden=false;panel.classList.add('has-next')}
       next.onclick=()=>{
         hideVictory();
         select.selectedIndex++;
