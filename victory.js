@@ -57,7 +57,7 @@ export function hideVictory(){
   if(panel.open)panel.close();
 }
 
-export function showVictory({title,detail,kind='win',sound=false,restartMatch,changeDifficulty,difficultyText='난이도 바꾸기',icon,againText='다시 시작',question='한 판 더 할까요?',reviewText='판 살펴보기',reward}){
+export function showVictory({title,detail,kind='win',sound=false,restartMatch,changeDifficulty,difficultyText='난이도 바꾸기',icon,againText='다시 시작',question='한 판 더 할까요?',reviewText='판 살펴보기',reward,nextStep}){
   const next=panel.querySelector('[data-next]');
   next.hidden=true;next.onclick=null;panel.classList.remove('has-next');
   if(kind==='win'&&reward?.puzzle&&['maze','memory'].includes(reward.id)){
@@ -84,6 +84,12 @@ export function showVictory({title,detail,kind='win',sound=false,restartMatch,ch
   panel.querySelector('.reward-gain')?.remove();
   // reward가 있는 결과(끝까지 둔 대국·퍼즐)만 보석을 줘요.
   if(reward)panel.querySelector('.rematch-question').before(rewardResult({kind,...reward}));
+  // 대국에서 이기면 '다음 레벨 도전' 버튼(보상으로 다음 단계가 열린 뒤에 확인해요).
+  if(kind==='win'&&nextStep&&nextStep.available()){
+    next.textContent=nextStep.text+' ›';
+    next.hidden=false;panel.classList.add('has-next');
+    next.onclick=()=>{hideVictory();nextStep.go()};
+  }else if(next.hidden)next.textContent='다음 단계 ›';
   changeLevel=changeDifficulty;
   difficulty.hidden=!changeLevel;
   difficulty.textContent=difficultyText;

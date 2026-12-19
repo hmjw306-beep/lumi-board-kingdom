@@ -348,6 +348,10 @@ function render(){
   // 기록 백업
   const backup=section('기록 백업');
   backup.append(el('p','parent-hint','브라우저 기록을 지우거나 기기를 바꾸면 진도가 사라질 수 있어요. 백업 파일로 저장해 두면 다시 되살릴 수 있어요.'));
+  const ago=backupAge();
+  backup.append(el('p','parent-backup-age'+(ago===null||ago>=BACKUP_DAYS?' due':''),
+    ago===null?'아직 백업한 적이 없어요. 지금 한 번 저장해 두세요.':ago===0?'마지막 백업: 오늘':'마지막 백업: '+ago+'일 전'+(ago>=BACKUP_DAYS?' · 새로 저장해 두면 좋아요':'')));
+  if(needsHomeScreen())backup.append(el('p','parent-hint home-tip','아이패드·아이폰 사파리에서는 오랫동안 열지 않은 웹사이트의 기록이 지워질 수 있어요. 공유 버튼(네모에 위쪽 화살표) → "홈 화면에 추가"로 앱처럼 설치해 쓰면 더 안전해요.'));
   const actions=el('div','parent-actions');
   const exportBtn=el('button','','💾 백업 파일 저장');exportBtn.type='button';exportBtn.onclick=exportBackup;
   const importBtn=el('button','','📂 백업에서 되살리기');importBtn.type='button';
@@ -388,8 +392,32 @@ function exportBackup(){
   a.download='보드왕국-백업-'+d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'.json';
   document.body.append(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  write('ck-last-backup',Date.now());
   toast('💾 백업 파일을 저장했어요.');
+  if(panel.open)render();
 }
+// ---------- 백업 알림 ----------
+const BACKUP_DAYS=14;
+function backupAge(){
+  const at=read('ck-last-backup',null);
+  return at?Math.floor((Date.now()-at)/86400000):null;
+}
+// 아이패드·아이폰 사파리에서 홈 화면 앱이 아닌 웹사이트로 열었을 때
+function needsHomeScreen(){
+  const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
+  return ios&&!standalone;
+}
+// 앱을 열 때, 기록이 쌓였는데 오래 백업하지 않았으면 부모님께 알려요(최대 일주일에 한 번).
+setTimeout(()=>{
+  const earned=listProfiles().reduce((sum,p)=>sum+(state(p.id).earned||0),0);
+  if(earned<30)return;
+  const ago=backupAge(), last=read('ck-backup-nudge',0);
+  if(Date.now()-last<7*86400000)return;
+  if(ago!==null&&ago<BACKUP_DAYS&&!needsHomeScreen())return;
+  write('ck-backup-nudge',Date.now());
+  toast(ago===null||ago>=BACKUP_DAYS?'부모님께: 기록을 한 번 백업해 두세요 · 설정 → 부모님 화면':'부모님께: 홈 화면에 추가하면 기록이 더 안전해요 · 설정 → 부모님 화면');
+},6000);
 async function importBackup(fileObj,where){
   where.querySelector('.restore-confirm')?.remove();
   let parsed;

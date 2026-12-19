@@ -381,7 +381,10 @@ function makeReversi(root){
       const reason=grid.includes(0)?'양쪽 모두 뒤집을 수 있는 칸이 없어요.':'판에 돌이 모두 찼어요.';
       showVictory({title,detail:reason+' 해 '+black+'개 · 달 '+white+'개',kind,sound:byId('sound').checked,
         restartMatch:reset,changeDifficulty:()=>setup.showModal(),reward:{level:Number(select.value),id:'reversi',
-          stars:kind==='win'&&vsComputer?1+(!helped)+(!helped&&black-white>=10):0}});
+          stars:kind==='win'&&vsComputer?1+(!helped)+(!helped&&black-white>=10):0},
+        nextStep:vsComputer?{text:'Lv.'+(Number(select.value)+1)+' 도전',
+          available:()=>Boolean(select.options[Number(select.value)+1]),
+          go:()=>{select.value=String(Number(select.value)+1);select.dispatchEvent(new Event('change'))}}:undefined});
       if(kind==='win'&&vsComputer){
         const next=select.options[Number(select.value)+1];
         if(next){next.disabled=false;next.textContent=next.textContent.replace(/ · 잠김$/,'');}

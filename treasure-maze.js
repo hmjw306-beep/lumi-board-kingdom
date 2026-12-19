@@ -4,7 +4,7 @@ import {matte,studioLighting} from './clay-3d.js';
 import {layout,curveStyle,crossings,drawDeck} from './path-art.js';
 import {smooth,journey,turn} from './lumi-motion.js';
 import {stageActor} from './lumi-stage.js';
-import {availableStages, showStageLocks, expeditions,solve,slot} from './journey.js';
+import {availableStages, showStageLocks, expeditions,solve,slot,addMechanics} from './journey.js';
 import {createMazeScenery,mountainGeometry} from './maze-scenery.js';
 import {mazeStarLimit} from './reward-rules.js';
 import * as T from 'three';
@@ -37,7 +37,7 @@ const locations={
   vault:[9.2,.27,-.8,'왕실 보물 상자','🎁'],
   goal:[5.25,.19,1.85,'보물 상자','🎁'],
 };
-const routes=[
+export const routes=[
   ['start','fork',1,-.7],['fork','key',2,.8],['key','bridge',1,-.6],
   ['fork','bridge',2,.75],['bridge','bank',1,-.38,'gate'],
   ['fork','bend',2,.58],['bend','ford',3,.4],['ford','goal',3,.6],
@@ -153,7 +153,7 @@ missions.forEach((stage,index)=>{
     if(extra>=0)open.push(extra);
   }
   chapterPatterns.add(signature(open));
-  mazeStages.push({...stage,paths:open,costs});
+  mazeStages.push(addMechanics({...stage,paths:open,costs},routes,index));
 });
 function terrainHeight(x){
   return Math.max(0,Math.min(.39,(Math.abs(x)-1.01)*1.35));
@@ -206,10 +206,13 @@ function button(text,action,className=''){
 export function makeTreasureMaze(root,{sound,placeSound}){
   const node=id=>waypoint(id,stage?.chapter??0);
   const save=slot('maze');
-  let collected=[],backup=save.read();
+  let collected=[],backup=save.read(),broken=[],moves=0;
   function checkpoint(){
-    save.write(done?null:{level:select.value,at,spent,key,gem,collected});
+    save.write(done?null:{level:select.value,at,spent,key,gem,collected,broken,moves});
   }
+  // 지역 장치: 유적 무너지는 다리, 빙하 얼음길, 화산 용암길, 궁전 별빛 문.
+  const mechanic=i=>stage.fragile?.includes(i)?'fragile':stage.ice?.includes(i)?'ice':stage.lava?.includes(i)?'lava':stage.star?.includes(i)?'star':'';
+  const lavaHot=()=>moves%2===1;
   const toolbar=make('div','','activity-toolbar'), select=make('select'), label=make('label','난이도');
   mazeStages.forEach(({name},index)=>select.add(new Option(name,index)));
   label.append(select);
@@ -570,6 +573,22 @@ export function makeTreasureMaze(root,{sound,placeSound}){
     }
   }
   made.forEach(pave);
+  // 장치 길은 한눈에 구별되게: 금 간 다리(짙은 갈색, 판자 사이가 듬성듬성), 얼음길(하늘색 빛), 용암길(현무암 판자와 주황 빛), 별빛 문(보랏빛).
+  const TINTS={fragile:0x7a5236,ice:0x7fd3ff,lava:0x4a3430,star:0xb48cff};
+  const GLOW={ice:0x1d5a7a,lava:0xb83a08,star:0x4a2a99};
+  function styleEdge(edge,i){
+    const kind=mechanic(i),gone=broken.includes(i),hot=kind==='lava'&&lavaHot();
+    edge.paving?.children.forEach((slab,n)=>{
+      slab.userData.base??=slab.material.color.getHex();
+      slab.material.color.setHex(kind?TINTS[kind]:slab.userData.base);
+      slab.material.emissive?.setHex(kind==='ice'||kind==='star'?GLOW[kind]:0);
+      slab.visible=!gone&&!hot&&!(kind==='fragile'&&n%3===1);
+    });
+    const color=gone?0x5a4436:kind==='ice'?0x5cc4f5:kind==='star'?(gem?0xd9b8ff:0x8a6ad0):kind==='lava'?(hot?0xff4a10:0xff8a3a):kind==='fragile'?0x6b4a32:null;
+    if(color!==null)edge.path.material.color.setHex(color);
+    edge.path.material.emissive?.setHex(kind==='lava'?(hot?0xd83a00:0x8a2a00):kind?GLOW[kind]??0:0);
+    edge.outline.material.color.setHex(kind==='lava'?0x2a1a18:kind==='ice'?0x3a8fc0:kind==='star'?0x5a3a9a:0x714e34);
+  }
   let lastPlan='';
   function arrangeRoads(){
     const region=stage.chapter??0,plan=region+'-'+stage.paths.join('.');
@@ -763,6 +782,10 @@ export function makeTreasureMaze(root,{sound,placeSound}){
   function lockReason(option){
     if(option?.id===goalId()&&stage.seals?.some(id=>!collected.includes(id)))return '봉인 필요';
     if(!option)return '';
+    const index=made.indexOf(option.edge),kind=mechanic(index);
+    if(broken.includes(index))return '무너진 다리';
+    if(kind==='lava'&&lavaHot())return '용암이 흘러요';
+    if(kind==='star'&&!gem)return '별빛 문 · 보석 필요';
     const chest=option.id===goalId();
     if(!key&&(option.edge.gate&&stage.gate||chest&&stage.lockChest))return '열쇠 필요';
     if(chest&&stage.requireGem&&!gem)return '보석 필요';
@@ -1032,7 +1055,11 @@ export function makeTreasureMaze(root,{sound,placeSound}){
     }
     const unit=w/28;
     path(river,'#279bbf',unit*2.3);
-    for(const edge of activeEdges())path(edge.curve,edge.gate?'#be945b':'#e8c68a',Math.max(5,unit*.62));
+    for(const i of stage.paths){
+      const edge=made[i],kind=mechanic(i);
+      if(broken.includes(i)||kind==='lava'&&lavaHot()){path(edge.curve,kind==='lava'?'#ff5a1e':'#6e5444',Math.max(5,unit*.62));continue}
+      path(edge.curve,edge.gate?'#be945b':{fragile:'#a07a55',ice:'#bfe8ff',lava:'#e8a46c',star:'#d9c4ff'}[kind]??'#e8c68a',Math.max(5,unit*.62));
+    }
     drawFlyovers(ctx,Math.max(.55,w/880));
   }
   // World-space footprints render with the map, behind the walking character.
@@ -1064,9 +1091,11 @@ export function makeTreasureMaze(root,{sound,placeSound}){
     const ready=nearby.some(offer=>offer.id===goalId()&&!locked(offer)&&(!stage.limit||spent+offer.edge.cost<=stage.limit))&&!travel&&!done;
     chestBody.material.emissive.setHex(ready?0x773609:0x000000);
     lid.material.emissive.setHex(ready?0x9c4c12:0x000000);
-    for(const edge of activeEdges()){
-      const option=nearby.find(item=>item.edge===edge);
+    if(renderer&&(stage.lava||stage.fragile||stage.star))renderer.shadowMap.needsUpdate=true;
+    for(const i of stage.paths){
+      const edge=made[i],option=nearby.find(item=>item.edge===edge);
       edge.path.material.color.setHex(!option||done?0xd4b280:locked(option)?0xbb8357:0xffdd9e);
+      styleEdge(edge,i);
     }
 
     for(const btn of views)btn.disabled=!!travel;
@@ -1125,13 +1154,28 @@ export function makeTreasureMaze(root,{sound,placeSound}){
     const count=stage.limit?'남은 걸음 '+Math.max(0,stage.limit-spent)+' / '+stage.limit:spent+'걸음 이동';
     status.textContent=[message,count,stage.seals?"봉인 "+collected.length+"/"+stage.seals.length+" "+stage.seals.filter(x=>!collected.includes(x)).map(locationName).join(" "):"",stage.key?(key?'열쇠 있음':'열쇠 없음'):'',stage.gem?(gem?'보석 1 / 1':'보석 0 / 1'):''].filter(Boolean).join(' · ');
   }
+  // 용암길이 막혀 있으면 1걸음을 쓰고 한 번 기다릴 수 있어요(용암이 식어요).
+  function canWait(){return !done&&offers().some(offer=>mechanic(made.indexOf(offer.edge))==='lava'&&lavaHot())}
+  function wait(){
+    if(travel||done||!canWait())return;
+    if(stage.limit&&spent+1>stage.limit){setStatus('남은 걸음이 없어 기다릴 수 없어요');return}
+    spent++;moves++;
+    setStatus('용암이 식었어요. 이제 지나갈 수 있어요');
+    checkpoint();setChoices();draw();
+  }
   function setChoices(){
     choices.replaceChildren(...offers().map(({id,edge,forward})=>{
       const offer={id,edge,forward};
-      const control=button(locationName(id)+' · '+edge.cost+'걸음'+(locked(offer)?' · 🔒':''),()=>moveTo(id));
+      const why=locked(offer)?lockReason(offer):'';
+      const control=button(locationName(id)+' · '+edge.cost+'걸음'+(why?' · '+(why==='열쇠 필요'||why==='봉인 필요'||why==='보석 필요'?'🔒':why):''),()=>moveTo(id));
       control.disabled=Boolean(travel)||done;
       return control;
     }));
+    if(canWait()){
+      const control=button('용암이 식을 때까지 기다리기 · 1걸음',wait,'maze-wait');
+      control.disabled=Boolean(travel);
+      choices.append(control);
+    }
   }
   function finish(won){
     done=true;checkpoint();setChoices();draw();
@@ -1155,7 +1199,7 @@ export function makeTreasureMaze(root,{sound,placeSound}){
     placeSound();
     setStatus(id==='key'?'열쇠를 얻었어요':id==='peak'?'보석을 찾았어요':locationName(id)+'에 도착');
     if(id===goalId()){openChest();return}
-    if(stage.limit&&!offers().some(offer=>!locked(offer)&&spent+offer.edge.cost<=stage.limit)){finish(false);return}
+    if(stage.limit&&!offers().some(offer=>!locked(offer)&&spent+offer.edge.cost<=stage.limit)&&!(canWait()&&spent+1<=stage.limit)){finish(false);return}
     checkpoint();setChoices();draw();
   }
   function moveTo(id){
@@ -1163,12 +1207,20 @@ export function makeTreasureMaze(root,{sound,placeSound}){
     const option=offers().find(offer=>offer.id===id);
     if(option?.id===goalId()&&stage.seals?.some(id=>!collected.includes(id)))return '봉인 필요';
     if(!option)return;
-    if(locked(option)){setStatus(lockReason(option)==='봉인 필요'?'금빛 봉인을 모두 모아야 해요':lockReason(option)==='보석 필요'?'먼저 전망대 보석을 찾아요':'먼저 열쇠를 찾아요');return}
+    if(locked(option)){
+      const why=lockReason(option);
+      setStatus({'봉인 필요':'금빛 봉인을 모두 모아야 해요','보석 필요':'먼저 전망대 보석을 찾아요','무너진 다리':'다리가 무너져서 다시 건널 수 없어요',
+        '용암이 흘러요':'지금은 용암이 흘러요. 다른 길로 가거나 한 번 기다려요','별빛 문 · 보석 필요':'별빛 문은 전망대 보석이 있어야 열려요'}[why]??'먼저 열쇠를 찾아요');
+      return;
+    }
     if(stage.limit&&spent+option.edge.cost>stage.limit){setStatus('이 길은 남은 걸음으로 갈 수 없어요');return}
-    spent+=option.edge.cost;
+    spent+=option.edge.cost;moves++;
+    const crossed=made.indexOf(option.edge);
+    if(mechanic(crossed)==='fragile'&&!broken.includes(crossed))broken.push(crossed);
     const curve=option.edge.curve;
     const distance=id===goalId()?Math.max(.45,1-.95/curve.getLength()):1;
-    const pathPoint=u=>curve.getPointAt(option.forward?u*distance:1-u*distance);
+    // 반올림 때문에 u가 1을 살짝 넘으면 곡선 끝을 벗어나 멈추므로 0~1로 묶어요.
+    const pathPoint=u=>{u=Math.min(1,Math.max(0,u));return curve.getPointAt(Math.min(1,Math.max(0,option.forward?u*distance:1-u*distance)))};
     goalApproach=id===goalId()?pathPoint(1):undefined;
     if(!smooth()){arrive(id);return}
     const picture=vista||flat;
@@ -1180,8 +1232,8 @@ export function makeTreasureMaze(root,{sound,placeSound}){
     cancelAnimationFrame(frame);rest=last=yaw=0;frame=requestAnimationFrame(tick);
     if(renderer)renderer.shadowMap.needsUpdate=true;
     stage=mazeStages[Number(select.value)];at='start';spent=0;key=false;gem=false;done=false;travel=null;
-    collected=[];
-    if(backup){({at,spent,key,gem,collected}=backup);backup=null}
+    collected=[];broken=[];moves=0;
+    if(backup){({at,spent,key,gem,collected}=backup);broken=backup.broken??[];moves=backup.moves??0;backup=null}
     checkpoint();
     arrangeRoads();
     loot.position.copy(chestPoint());

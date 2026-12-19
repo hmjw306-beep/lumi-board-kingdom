@@ -773,7 +773,18 @@ function showMatchResult(winner,reason,sound=true){
     restartMatch:restartFinishedMatch,
     changeDifficulty:()=>$('matchStart').click(),
     reward:fresh?{level:computer||0,id:mode,stars:kind==='win'&&computer?1+(!flagsFor().undo)+(!flagsFor().undo&&!flagsFor().assist):0}:undefined,
+    nextStep:computer&&!training?{text:'Lv.'+(computer+1)+' 도전',
+      available:()=>computer<10&&availableStages(state().stars,mode,10)[computer],
+      go:()=>startLevel(computer+1)}:undefined,
   });
+}
+// 결과 창의 '다음 레벨 도전': 대국 설정 창을 거치지 않고 바로 다음 레벨로 새 대국을 시작해요.
+function startLevel(level){
+  $('matchStart').click();
+  const choice=matchChoice.querySelector('input[value="'+level+'"]');
+  if(!choice||choice.disabled)return;
+  choice.checked=true;matchChoice.onchange();
+  matchSetup.querySelector('form').requestSubmit();
 }
 function showChessResult(sound=true){
   const result=chessResult();

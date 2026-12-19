@@ -47,6 +47,10 @@ export const THEMES=[
   {id:'winter',icon:'⛄',name:'겨울 눈꽃 왕국',cost:22},
 ];
 const THEME_NEED=6, FESTIVAL_COST=10;
+// 건물 키우기: 다 지은 뒤에도 보석을 쓸 목표가 이어지도록 건물마다 2·3단계가 있어요.
+export const MAX_LEVEL=3;
+export const levelOf=(st,id)=>st.built.includes(id)?(st.levels?.[id]??1):0;
+export const upgradeCost=(b,level)=>b.cost*(level+1);
 const ITEMS=Object.fromEntries([...HATS,...PETS,...THEMES].map(item=>[item.id,item]));
 
 const CHEERS={
@@ -94,7 +98,7 @@ syncSelect();
 export const activeProfile=()=>profiles.find(p=>p.id===select.value)??profiles[0];
 
 const emptyState=()=>({gems:0,built:[],owned:[],hat:null,pet:null,wins:0,games:0,lastWinDay:null,earned:0,
-  stars:{},winsBy:{},bestLevel:{},family:0,graduated:[],daily:{last:null,streak:0,best:0,count:0},stickers:[],seenStickers:[],theme:null,festivals:0});
+  stars:{},winsBy:{},bestLevel:{},family:0,graduated:[],daily:{last:null,streak:0,best:0,count:0},stickers:[],seenStickers:[],theme:null,festivals:0,levels:{}});
 export function state(id=activeProfile().id){
   const base=emptyState(), saved=read('ck-kingdom-'+id,{});
   return {...base,...saved,daily:{...base.daily,...saved.daily}};
@@ -104,6 +108,56 @@ export function saveState(st,id=activeProfile().id){
   document.dispatchEvent(new CustomEvent('kingdom:change'));
 }
 export const totalStars=st=>Object.values(st.stars).reduce((sum,n)=>sum+n,0);
+
+// ---------- 이번 주 목표 ----------
+// 매주 월요일에 세 가지 목표가 바뀌어요. 하나에 보석 6개, 셋 다 하면 보석 10개와 스티커.
+const WEEKLY_GEMS=6, WEEKLY_BONUS=10;
+const WEEKLY_POOL=[
+  {id:'maze',icon:'🗝️',text:'보물 미로 단계 3번 성공하기',need:3,match:e=>e.type==='win'&&e.id==='maze'},
+  {id:'memory',icon:'🎁',text:'짝 맞추기 2번 성공하기',need:2,match:e=>e.type==='win'&&e.id==='memory'},
+  {id:'board',icon:'♞',text:'컴퓨터와 대국해서 2번 이기기',need:2,match:e=>e.type==='win'&&e.level>0&&!e.puzzle&&e.id!=='workshop'},
+  {id:'daily',icon:'🧩',text:'오늘의 퍼즐 3번 풀기',need:3,match:e=>e.type==='daily'},
+  {id:'stars',icon:'🌟',text:'모험 지도 별 5개 새로 모으기',need:5,match:e=>e.type==='stars',amount:e=>e.n},
+  {id:'workshop',icon:'💎',text:'보석 공방 한 판 끝까지 하기',need:1,match:e=>e.type==='finish'&&e.id==='workshop'},
+  {id:'build',icon:'🏗️',text:'왕국 건물 짓거나 키우기 2번',need:2,match:e=>e.type==='build'},
+  {id:'play',icon:'🏆',text:'아무 게임이나 5판 끝내기',need:5,match:e=>e.type==='finish'},
+];
+export function weekKey(date=new Date()){
+  const d=new Date(date.getFullYear(),date.getMonth(),date.getDate());
+  d.setDate(d.getDate()-((d.getDay()+6)%7));
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+export function weekly(st){
+  const week=weekKey();
+  if(st.weekly?.week!==week){
+    const n=Math.floor(new Date(week).getTime()/604800000);
+    const pool=WEEKLY_POOL.map(g=>g.id);
+    const goals=[];
+    for(let k=0;goals.length<3;k++){const id=pool[(n*5+k*3)%pool.length];if(!goals.includes(id))goals.push(id)}
+    st.weekly={week,goals,progress:{},claimed:[]};
+  }
+  return st.weekly;
+}
+export const weeklyGoal=id=>WEEKLY_POOL.find(g=>g.id===id);
+// 게임 결과·퍼즐·건물 이벤트를 받아 진행도를 올리고, 새로 달성한 목표를 돌려줘요.
+export function weeklyEvent(st,event){
+  const w=weekly(st),done=[];
+  for(const id of w.goals){
+    const goal=weeklyGoal(id);
+    if(w.claimed.includes(id)||!goal.match(event))continue;
+    w.progress[id]=Math.min(goal.need,(w.progress[id]??0)+(goal.amount?.(event)??1));
+    if(w.progress[id]>=goal.need){
+      w.claimed.push(id);st.gems+=WEEKLY_GEMS;st.earned+=WEEKLY_GEMS;done.push(goal);
+      if(w.claimed.length===w.goals.length){st.gems+=WEEKLY_BONUS;st.earned+=WEEKLY_BONUS;st.weeklyAll=(st.weeklyAll??0)+1}
+    }
+  }
+  return done;
+}
+export function announceWeekly(done,st){
+  if(!done.length)return;
+  const all=st.weekly.claimed.length===st.weekly.goals.length;
+  setTimeout(()=>toast('📅 이번 주 목표 달성! '+done.map(g=>g.text).join(', ')+' · 보석 +'+(done.length*WEEKLY_GEMS+(all?WEEKLY_BONUS:0))+(all?' · 이번 주 목표를 모두 해냈어요!':'')),1800);
+}
 
 // ---------- 스티커 ----------
 const anyLevel=(st,n)=>Object.values(st.bestLevel).some(level=>level>=n);
@@ -130,6 +184,7 @@ export const STICKERS=[
   {id:'kingdom',icon:'🏰',name:'왕국 완성',hint:'건물 12개 모두 짓기',test:st=>st.built.length>=BUILDINGS.length},
   {id:'seasons',icon:'🎨',name:'계절 화가',hint:'왕국 계절 테마 2개 모으기',test:st=>THEMES.filter(t=>st.owned.includes(t.id)).length>=2},
   {id:'festival',icon:'🎆',name:'축제의 왕',hint:'완성한 왕국에서 축제 3번 열기',test:st=>st.festivals>=3},
+  {id:'weekly',icon:'📅',name:'주간 탐험가',hint:'이번 주 목표 3개 모두 해내기',test:st=>(st.weeklyAll??0)>=1},
 ];
 const STICKER_GEMS=3;
 /** 새로 모은 스티커를 st에 넣고(보석 포함) 목록을 돌려줘요. */
@@ -161,6 +216,7 @@ export function rewardResult({kind='win',level=0,puzzle=false,id='game',stars=0}
   if(st.playDay!==day){st.playDay=day;st.plays={}}
   st.plays??={};
   st.plays[slot]=(st.plays[slot]??0)+1;
+  const capped=st.plays[slot]>3&&gems>1;
   if(st.plays[slot]>3)gems=Math.min(gems,1);
   let bonus=0;
   if(kind==='win'&&st.lastWinDay!==today()){bonus=5;st.lastWinDay=today()}
@@ -176,9 +232,13 @@ export function rewardResult({kind='win',level=0,puzzle=false,id='game',stars=0}
     if(level>0&&!puzzle)st.bestLevel[id]=Math.max(st.bestLevel[id]??0,level);
   }
   st.gems+=gems+bonus+starGems;st.earned+=gems+bonus+starGems;
+  const weeklyDone=[...weeklyEvent(st,{type:'finish',id,level,puzzle}),
+    ...(kind==='win'?weeklyEvent(st,{type:'win',id,level,puzzle}):[]),
+    ...(newStars?weeklyEvent(st,{type:'stars',n:newStars}):[])];
+  announceWeekly(weeklyDone,st);
   const stickers=collectStickers(st);
   saveState(st);
-  return renderReward({gems,bonus,kind,st,stars,best:Math.max(previous,stars),newStars,starGems,stickers});
+  return renderReward({gems,bonus,kind,st,stars,best:Math.max(previous,stars),newStars,starGems,stickers,capped});
 }
 
 /** 연습·졸업처럼 결과 화면 없이 보석을 줄 때 써요. tag는 스티커 기록용이에요. */
@@ -197,13 +257,19 @@ function nextGoal(st){
   if(affordable)return {text:affordable.icon+' '+josa(affordable.name,'을','를')+' 지을 수 있어요!',ready:true};
   const next=BUILDINGS.filter(b=>!st.built.includes(b.id)).sort((a,b)=>a.cost-b.cost)[0];
   if(next)return {text:next.icon+' '+next.name+'까지 보석 '+(next.cost-st.gems)+'개 남았어요',ready:false};
+  const grow=BUILDINGS.filter(b=>levelOf(st,b.id)<MAX_LEVEL).sort((a,b)=>upgradeCost(a,levelOf(st,a.id))-upgradeCost(b,levelOf(st,b.id)))[0];
+  if(grow){
+    const cost=upgradeCost(grow,levelOf(st,grow.id));
+    const lv=levelOf(st,grow.id)+1;
+    return {text:grow.icon+' '+(st.gems>=cost?josa(grow.name,'을','를')+' '+lv+'단계로 키울 수 있어요!':grow.name+' '+lv+'단계까지 보석 '+(cost-st.gems)+'개 남았어요'),ready:st.gems>=cost};
+  }
   const theme=THEMES.find(t=>!st.owned.includes(t.id));
   if(theme)return {text:theme.icon+' '+theme.name+(st.gems>=theme.cost?'으로 바꿀 수 있어요!':'까지 보석 '+(theme.cost-st.gems)+'개 남았어요'),ready:st.gems>=theme.cost};
   return {text:'🎆 보석 '+FESTIVAL_COST+'개로 왕국 축제를 열 수 있어요!',ready:st.gems>=FESTIVAL_COST};
 }
 
 export const starText=n=>'★'.repeat(n)+'☆'.repeat(3-n);
-function renderReward({gems,bonus,kind,st,stars,best,newStars,starGems,stickers}){
+function renderReward({gems,bonus,kind,st,stars,best,newStars,starGems,stickers,capped}){
   const box=document.createElement('div');
   box.className='reward-gain';
   const line=(className,text)=>{const p=document.createElement('p');p.className=className;p.textContent=text;box.append(p);return p};
@@ -219,7 +285,8 @@ function renderReward({gems,bonus,kind,st,stars,best,newStars,starGems,stickers}
   amount.querySelector('b').textContent=total;
   amount.setAttribute('aria-label','보석 '+total+'개를 받았어요');
   box.append(amount);
-
+  // 같은 판을 하루에 여러 번 하면 보석이 줄어드는 이유를 알려 줘요.
+  if(capped)line('reward-note','오늘은 이 판에서 받을 보석을 거의 다 모았어요. 다른 단계나 게임에 도전하면 보석을 더 받아요!');
   return box;
 }
 // ---------- 알림 ----------
@@ -301,6 +368,8 @@ view.setAttribute('aria-labelledby','kingdomTitle');
 view.innerHTML=`
   <div class="room-heading"><button type="button" data-kingdom-back>‹ 홈</button><h2 id="kingdomTitle"></h2></div>
   <div class="kingdom-scene" aria-label="내 왕국 풍경"><div class="scene-sun" aria-hidden="true"></div><div class="scene-hill back" aria-hidden="true"></div><div class="scene-hill front" aria-hidden="true"></div><div class="scene-fx" aria-hidden="true"></div><div class="scene-plots"></div><button type="button" class="scene-empty">보석을 모아 첫 건물을 지어 봐요!</button></div>
+  <section class="kingdom-weekly" aria-label="이번 주 목표"></section>
+  <section class="kingdom-family" aria-label="가족 별 기록" hidden></section>
   <div class="kingdom-tabs" role="tablist">
     <button type="button" role="tab" data-tab="build" aria-selected="true">🏗️ 건물 짓기</button>
     <button type="button" role="tab" data-tab="dress" aria-selected="false">✨ 루미 꾸미기</button>
@@ -396,10 +465,12 @@ function renderKingdom(){
   plots.replaceChildren(...BUILDINGS.map(b=>{
     const built=st.built.includes(b.id);
     const el=document.createElement(built?'span':'button');
-    el.className='plot'+(built?' built':'')+(b.id===justBuilt?' fresh':'');
-    el.style.setProperty('--x',b.x+'%');el.style.setProperty('--y',b.y+'%');el.style.setProperty('--s',b.size);
+    const level=levelOf(st,b.id);
+    el.className='plot'+(built?' built lv'+level:'')+(b.id===justBuilt?' fresh':'');
+    el.style.setProperty('--x',b.x+'%');el.style.setProperty('--y',b.y+'%');el.style.setProperty('--s',b.size*(1+(level>1?(level-1)*.12:0)));
+    if(level>1)el.dataset.level='★'.repeat(level-1);
     el.innerHTML=built?art(b.id)||b.icon:'';
-    if(built)el.setAttribute('aria-label',b.name);
+    if(built)el.setAttribute('aria-label',b.name+(level>1?' · '+level+'단계':''));
     else{el.type='button';el.setAttribute('aria-label','빈 땅 · 건물 목록 열기');el.onclick=openBuildPicker;}
     return el;
   }));
@@ -425,9 +496,19 @@ function renderKingdom(){
 
   const build=view.querySelector('[data-panel=build]');
   // 지금 지을 수 있는 것 → 모으는 중 → 완성 순서로 보여줘요.
-  const order=b=>st.built.includes(b.id)?2:st.gems>=b.cost?0:1;
+  const order=b=>{
+    if(!st.built.includes(b.id))return st.gems>=b.cost?0:1;
+    const level=levelOf(st,b.id);
+    return level>=MAX_LEVEL?4:st.gems>=upgradeCost(b,level)?2:3;
+  };
   build.replaceChildren(...[...BUILDINGS].sort((a,b)=>order(a)-order(b)||a.cost-b.cost).map(b=>{
-    if(st.built.includes(b.id))return card(b,'owned',null,'완성 ✓');
+    if(st.built.includes(b.id)){
+      const level=levelOf(st,b.id);
+      const named={...b,name:b.name+' · '+level+'단계'};
+      if(level>=MAX_LEVEL)return card(named,'owned',null,'최고 단계 ✓');
+      const cost=upgradeCost(b,level);
+      return card({...named,cost},st.gems>=cost?'ready upgrade':'locked upgrade',st.gems>=cost?()=>upgradeIt(b):null,(st.gems>=cost?'키우기 💎':'💎')+cost);
+    }
     if(st.gems>=b.cost)return card(b,'ready',()=>buildIt(b),'짓기 💎'+b.cost);
     return card(b,'locked',null,'💎'+b.cost);
   }));
@@ -446,6 +527,8 @@ function renderKingdom(){
     build.append(card(fest,st.gems>=FESTIVAL_COST?'ready festival':'locked festival',st.gems>=FESTIVAL_COST?holdFestival:null,'🎆 💎'+FESTIVAL_COST));
   }
 
+  renderWeekly(st);
+  renderFamily();
   renderStickers(st);
   for(const [slot,list] of [['hat',HATS],['pet',PETS]]){
     view.querySelector(`[data-slot=${slot}]`).replaceChildren(...list.map(item=>{
@@ -457,6 +540,44 @@ function renderKingdom(){
   }
 }
 
+function renderWeekly(st){
+  const w=weekly(st);
+  const box=view.querySelector('.kingdom-weekly');
+  const head=document.createElement('h3');head.textContent='📅 이번 주 목표 · '+w.claimed.length+'/'+w.goals.length;
+  const list=document.createElement('ul');
+  for(const id of w.goals){
+    const g=weeklyGoal(id),have=w.progress[id]??0,done=w.claimed.includes(id);
+    const li=document.createElement('li');li.className=done?'done':'';
+    li.innerHTML='<span class="wk-icon"></span><span class="wk-text"></span><span class="wk-bar"><i></i></span><b></b>';
+    li.querySelector('.wk-icon').textContent=g.icon;
+    li.querySelector('.wk-text').textContent=g.text;
+    li.querySelector('.wk-bar i').style.width=Math.round(100*have/g.need)+'%';
+    li.querySelector('b').textContent=done?'완료 ✓':have+'/'+g.need;
+    list.append(li);
+  }
+  const note=document.createElement('p');note.className='wk-note';
+  note.textContent='하나에 보석 '+WEEKLY_GEMS+'개, 셋 다 하면 보석 '+WEEKLY_BONUS+'개를 더 받아요. 월요일마다 새 목표가 나와요.';
+  box.replaceChildren(head,list,note);
+}
+// 가족 별 기록: 서로 겨루기보다 '함께 모은 별'을 보여 줘요.
+function renderFamily(){
+  const box=view.querySelector('.kingdom-family');
+  const people=profiles.map(p=>({p,st:state(p.id)}));
+  box.hidden=people.length<2;
+  if(box.hidden)return;
+  const sum=people.reduce((n,{st})=>n+totalStars(st),0);
+  const head=document.createElement('h3');head.textContent='👪 우리 가족이 함께 모은 별 '+sum+'개';
+  const row=document.createElement('div');row.className='family-row';
+  for(const {p,st} of people){
+    const card=document.createElement('div');card.className='family-card'+(p.id===activeProfile().id?' me':'');
+    card.innerHTML='<span class="fam-face"></span><strong></strong><small></small>';
+    card.querySelector('.fam-face').textContent=p.avatar;
+    card.querySelector('strong').textContent=p.name;
+    card.querySelector('small').textContent='별 '+totalStars(st)+' · 건물 '+st.built.length;
+    row.append(card);
+  }
+  box.replaceChildren(head,row);
+}
 function celebrate(){
   if(!byId('sound')?.checked)return;
   preparePlacementSound();
@@ -467,12 +588,28 @@ function buildIt(b){
   if(st.built.includes(b.id)||st.gems<b.cost)return;
   st.gems-=b.cost;st.built.push(b.id);
   justBuilt=b.id;
+  announceWeekly(weeklyEvent(st,{type:'build'}),st);
   const stickers=collectStickers(st);
   saveState(st);
   if(stickers.length)setTimeout(()=>announceStickers(stickers),1200);
   celebrate();
   const done=st.built.length===BUILDINGS.length;
   speakLumi(done?'우와! 왕국이 완성됐어! 정말 멋진 왕이야!':josa(b.name,'이','가')+' 생겼어! 왕국이 점점 멋져지고 있어.');
+  view.querySelector('.kingdom-scene').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function upgradeIt(b){
+  const st=state(), level=levelOf(st,b.id);
+  if(!level||level>=MAX_LEVEL)return;
+  const cost=upgradeCost(b,level);
+  if(st.gems<cost)return;
+  st.gems-=cost;st.levels={...(st.levels??{}),[b.id]:level+1};
+  justBuilt=b.id;
+  announceWeekly(weeklyEvent(st,{type:'build'}),st);
+  const stickers=collectStickers(st);
+  saveState(st);
+  if(stickers.length)setTimeout(()=>announceStickers(stickers),1200);
+  celebrate();
+  speakLumi(josa(b.name,'이','가')+' '+(level+1)+'단계로 커졌어! 더 멋져졌다!');
   view.querySelector('.kingdom-scene').scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 function buyItem(slot,item){

@@ -248,22 +248,28 @@ const RULES=[
 
 export function makeGemWorkshop(root){
   const save=slot('workshop');
-  let state, timer, level=0, picked=[], lastComputer='';
+  let state, timer, level=0, picked=[], lastComputer='', hintOn=false;
+  // 처음 하는 아이는 입문 첫 판에서 루미가 매 차례 추천 행동을 알려 줘요.
+  const guideKey=slot('workshop-guided');
+  const guided=()=>level===0&&!guideKey.read();
   const tools=make('div','','activity-toolbar');
   const levelLabel=make('label','컴퓨터 난이도');
   const select=make('select');
   levelNames.forEach((name,i)=>select.add(new Option(name,i)));
   levelLabel.append(select);
   const fresh=()=>{clearTimeout(timer);level=Number(select.value);state=createWorkshop();picked=[];lastComputer='';render()};
-  tools.append(levelLabel,button('새 게임',fresh));
+  const hintButton=button('루미 힌트',()=>{hintOn=!hintOn;render()});
+  hintButton.classList.add('sp-hint-button');
+  tools.append(levelLabel,button('새 게임',fresh),hintButton);
   const rules=make('details','','workshop-rules sp-rules');
   rules.append(make('summary','규칙 보기'));
   const list=make('ul');RULES.forEach(r=>list.append(make('li',r)));rules.append(list);
   const status=make('p','','activity-status');status.setAttribute('role','status');
   const computer=make('p','','workshop-computer');computer.setAttribute('aria-live','polite');
+  const hintBox=make('div','','sp-hint-box');hintBox.setAttribute('aria-live','polite');hintBox.hidden=true;
   const table=make('div','','sp-table');
   root.classList.add('sp-root');
-  root.append(tools,rules,status,computer,table);
+  root.append(tools,rules,status,computer,hintBox,table);
   const resume=save.read();
   level=resume?.level??0;select.value=String(level);
   const fits=resume?.state?.v===2;
@@ -277,7 +283,7 @@ export function makeGemWorkshop(root){
   }
   function play(move){
     if(state.turn!==0||state.done||!applyWorkshopMove(state,move))return;
-    sound(move.kind==='buy');picked=[];
+    sound(move.kind==='buy');picked=[];hintOn=false;
     render();
     if(state.turn===1&&!state.done)schedule();
     else if(state.done)finishGame();
@@ -296,6 +302,7 @@ export function makeGemWorkshop(root){
     },state.pending?300:800);
   }
   function finishGame(){
+    if(level===0)guideKey.write({done:true});
     const w=winner(state);
     const [a,b]=state.players;
     showVictory({title:w===0?'내 승리!':w===1?'컴퓨터 승리':'무승부',
@@ -309,6 +316,7 @@ export function makeGemWorkshop(root){
     const card=cardById(id);
     const me=state.players[0];
     const box=make('article','','sp-card tier'+card.tier);
+    box.dataset.id=String(id);
     const buy=moves.find(m=>m.kind==='buy'&&m.id===id);
     const reserve=moves.find(m=>m.kind==='reserve'&&m.id===id);
     box.classList.toggle('affordable',Boolean(buy));
@@ -439,6 +447,30 @@ export function makeGemWorkshop(root){
     const side=make('div','','sp-side');
     side.append(bankView(moves),playerView(me,0,state.pending?[]:moves),playerView(ai,1,[]));
     table.append(nobles,market,side);
+    showHint();
+  }
+  // 루미 힌트: 컴퓨터 '도전' 단계의 판단으로 지금 할 만한 행동을 골라, 이유와 함께 보여 주고 해당 버튼을 반짝여요.
+  function showHint(){
+    hintButton.setAttribute('aria-pressed',String(hintOn));
+    const active=state.turn===0&&!state.done&&(hintOn||guided());
+    hintBox.hidden=!active;
+    if(!active)return;
+    const {move,why}=chooseWorkshopMove(state,2,()=>0);
+    let text;
+    if(move.kind==='return')text=label(move.gem)+' 1개를 돌려줘요.';
+    else if(move.kind==='noble')text=NOBLES[move.id].name+'을 맞이해요.';
+    else text=describe({move,card:move.id??null},state)+'.';
+    // 컴퓨터가 쓰는 '~했어요' 설명을 아이에게 권하는 말로 바꿔요.
+    const advice=why.replace('모았어요','모을 수 있어요').replace('챙겼어요','챙길 수 있어요').replace('받았어요','받을 수 있어요')
+      .replace('예약했어요','예약해 둘 수 있어요').replace('돌려줬어요','돌려줘요').replace('찾아왔어요','찾아와요').replace('방문했어요','찾아와요');
+    hintBox.replaceChildren(make('strong',guided()?'처음이니까 루미가 도와줄게! ':'루미의 추천 · '),make('span',text+' '+advice));
+    const mark=node=>node?.classList.add('sp-hinted');
+    if(move.kind==='take')for(const g of new Set(move.gems))mark(table.querySelector('.sp-bank-gems [data-gem="'+g+'"]'));
+    if(move.kind==='buy'||(move.kind==='reserve'&&move.id!=null)){
+      const card=[...table.querySelectorAll('.sp-card')].find(c=>c.dataset.id===String(move.id));
+      mark(card);mark(card?.querySelector('.sp-actions button:'+(move.kind==='buy'?'first-child':'last-child')));
+    }
+    if(move.kind==='reserve'&&move.deck!=null)mark(table.querySelector('.sp-deck.tier'+move.deck+' button'));
   }
   render();
   if(state.done)finishGame();
