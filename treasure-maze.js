@@ -3,6 +3,7 @@ import {sprite} from './lumi-art.js';
 import {matte,studioLighting} from './clay-3d.js';
 import {layout,curveStyle,crossings,drawDeck} from './path-art.js';
 import {smooth,journey,turn} from './lumi-motion.js';
+import {playSfx} from './sound.js';
 import {stageActor} from './lumi-stage.js';
 import {availableStages, showStageLocks, expeditions,solve,slot,addMechanics} from './journey.js';
 import {createMazeScenery,mountainGeometry} from './maze-scenery.js';
@@ -500,7 +501,7 @@ export function makeTreasureMaze(root,{sound,placeSound}){
     [0xa082e3,0xdba7f1,0x6f9a8e,0xa79fd6,0xffe7a8]
   ];
   const brush=new T.Object3D(),tint=new T.Color();
-  const beds=[new T.SphereGeometry(1,9,6),new T.CylinderGeometry(.72,1,1,8),new T.DodecahedronGeometry(1)].map(geo=>{
+  const beds=[new T.SphereGeometry(1,9,6),new T.CylinderGeometry(.72,1,1,8),new T.DodecahedronGeometry(1),new T.ConeGeometry(1,1,8)].map(geo=>{
     const mesh=new T.InstancedMesh(geo,matte(0xffffff),1800);
     mesh.count=0;mesh.frustumCulled=false;mesh.castShadow=mesh.receiveShadow=true;
     scene.add(mesh);return mesh;
@@ -526,10 +527,35 @@ export function makeTreasureMaze(root,{sound,placeSound}){
       occupied.push(rect);
       if(tree){
         const blossom=beds[1].count%3!==1;
-        dab(1,x,y+.66*r,z,.158*r,1.32*r,.158*r,0x854d36);
-        for(let j=0;j<7;j++){
-          const a=j*2.4,reach=j===0?0:r*.52;
-          dab(0,x+Math.cos(a)*reach,y+(j===0?1.99:1.43+.18*(j%2))*r,z+Math.sin(a)*reach,.59*r,.61*r,.59*r,palette[(blossom?0:2)+(j%3===1?1:0)]);
+        // 지역마다 나무 모양이 달라요: 정원 둥근 나무, 유적 사이프러스, 빙하 눈 덮인 전나무, 화산 그을린 나무, 궁전 둥근 정원수.
+        if(region===1){
+          dab(1,x,y+.35*r,z,.12*r,.7*r,.12*r,0x7a5236);
+          for(let j=0;j<4;j++)dab(0,x+(j%2?.08:-.06)*r,y+(.95+j*.5)*r,z,(.5-j*.08)*r,.62*r,(.5-j*.08)*r,j%2?0x6f8f3e:0x5b7a34);
+        }else if(region===2){
+          dab(1,x,y+.3*r,z,.12*r,.6*r,.12*r,0x6b4a36);
+          for(let j=0;j<3;j++){
+            const h=y+(.75+j*.62)*r,w=(.82-j*.22)*r;
+            dab(3,x,h,z,w,1.0*r,w,j%2?0x3f7f78:0x356f6a,i+j);
+            dab(3,x,h+.22*r,z,w*.72,.55*r,w*.72,0xf4fbff,i+j);
+          }
+        }else if(region===3){
+          dab(1,x,y+.62*r,z,.13*r,1.24*r,.13*r,0x3b2a26);
+          for(let j=0;j<3;j++){
+            const a=j*2.1+i;
+            dab(1,x+Math.cos(a)*.32*r,y+1.25*r,z+Math.sin(a)*.32*r,.06*r,.6*r,.06*r,0x3b2a26,a);
+            dab(0,x+Math.cos(a)*.5*r,y+1.55*r,z+Math.sin(a)*.5*r,.26*r,.22*r,.26*r,j===1?0xff8a3a:0x6b4a40);
+          }
+        }else if(region===4){
+          dab(1,x,y+.75*r,z,.09*r,1.5*r,.09*r,0x7a5236);
+          dab(0,x,y+1.7*r,z,.6*r,.6*r,.6*r,blossom?0x8f7fd0:0x6f9a8e);
+          dab(0,x,y+.95*r,z,.34*r,.3*r,.34*r,blossom?0xb7a3ee:0x86b2a4);
+          dab(1,x,y+.08*r,z,.42*r,.16*r,.42*r,0xd9cfe8);
+        }else{
+          dab(1,x,y+.66*r,z,.158*r,1.32*r,.158*r,0x854d36);
+          for(let j=0;j<7;j++){
+            const a=j*2.4,reach=j===0?0:r*.52;
+            dab(0,x+Math.cos(a)*reach,y+(j===0?1.99:1.43+.18*(j%2))*r,z+Math.sin(a)*reach,.59*r,.61*r,.59*r,palette[(blossom?0:2)+(j%3===1?1:0)]);
+          }
         }
       }else if(i%3===0){
         dab(2,x,y+.32*r,z,r,.7*r,.72*r,region===2?0xdaf5ff:region===3?0x473536:0x9b9b90,i);
@@ -742,16 +768,27 @@ export function makeTreasureMaze(root,{sound,placeSound}){
       for(const h of [.14,1.32])landmark(1,new T.BoxGeometry(.48,.21,.48),0xfae0b1,x+dx,h,z);
     }
     landmark(1,new T.BoxGeometry(1.7,.26,.52),0xc89562,x,1.58,z).rotation.z=.06;
+    // 유적: 기둥 위 이끼와 늘어진 덩굴, 발치의 무너진 돌
+    for(const dx of [-.62,.3])landmark(1,new T.SphereGeometry(.16,7,5),0x7f9a46,x+dx,1.74,z+.12).scale.set(1.4,.6,1);
+    landmark(1,new T.CylinderGeometry(.025,.025,.55,4),0x6f8a3c,x-.48,1.22,z+.27);
+    landmark(1,new T.DodecahedronGeometry(.17),0xc9a576,x+.86,.12,z+.3).rotation.set(.4,.7,.2);
     for(let i=-2;i<=2;i++){
       const h=2.2-Math.abs(i)*.57;
       const shard=landmark(2,new T.OctahedronGeometry(.42),i%2?0x5ec9fc:0xc0efff,x+i*.3,h*.36,z+i%2*.2);
       shard.scale.y=h*1.42;shard.rotation.z=-i*.21;
       shard.material.roughness=.18;
     }
+    // 빙하: 첨탑 발치의 눈 더미
+    landmark(2,new T.SphereGeometry(.75,10,6),0xf2f9ff,x,.02,z+.05).scale.set(1.3,.28,.9);
     landmark(3,new T.CylinderGeometry(.48,1,1.24,9),0x513437,x,.6,z);
     for(let i=0;i<3;i++){
       const lava=landmark(3,new T.TorusGeometry(.43-i*.06,.08,6,12),0xff7934,x,1.22+i*.08,z);
       lava.rotation.x=Math.PI/2;lava.material.emissive.setHex(0xfe4512);
+    }
+    // 화산: 분화구 위로 피어오르는 연기 세 덩이
+    for(let i=0;i<3;i++){
+      const puff=landmark(3,new T.SphereGeometry(.26+i*.07,8,6),0xb9aca8,x+(i-1)*.12,1.62+i*.34,z-.05*i);
+      puff.material.transparent=true;puff.material.opacity=.72-i*.16;puff.castShadow=false;
     }
     for(const dx of [-.54,0,.54]){
       const h=dx?1.22:2;
@@ -759,6 +796,9 @@ export function makeTreasureMaze(root,{sound,placeSound}){
       landmark(4,new T.ConeGeometry(.4,1,8),0x5578ae,x+dx,h+.47,z);
       landmark(4,new T.TorusGeometry(.29,.048,5,12),0xffc978,x+dx,h,z).rotation.x=Math.PI/2;
       landmark(4,new T.BoxGeometry(.1,.35,.08),0xffba47,x+dx,h-.3,z+.25).material.emissive.setHex(0xffac37);
+      // 궁전: 탑 꼭대기 깃발
+      landmark(4,new T.CylinderGeometry(.015,.015,.42,4),0x8a7a5a,x+dx,h+1.15,z);
+      landmark(4,new T.BoxGeometry(.24,.13,.02),dx?0xe85a7a:0xffc94a,x+dx+.13,h+1.28,z).rotation.y=.25;
     }
   }
   const pins={};
@@ -1190,7 +1230,8 @@ export function makeTreasureMaze(root,{sound,placeSound}){
     });
   }
   function arrive(id){
-    rest=performance.now();joy=id==='key'||id==='peak'||stage.seals?.includes(id);
+    rest=performance.now();joy=id==='key'&&!key||id==='peak'&&!gem||stage.seals?.includes(id)&&!collected.includes(id);
+    if(joy)setTimeout(()=>playSfx('pickup'),120);
     travel=null;at=id;
     if(id==='key'&&renderer)renderer.shadowMap.needsUpdate=true;
     if(id==='key')key=true;
@@ -1208,12 +1249,13 @@ export function makeTreasureMaze(root,{sound,placeSound}){
     if(option?.id===goalId()&&stage.seals?.some(id=>!collected.includes(id)))return '봉인 필요';
     if(!option)return;
     if(locked(option)){
+      playSfx('nope');
       const why=lockReason(option);
       setStatus({'봉인 필요':'금빛 봉인을 모두 모아야 해요','보석 필요':'먼저 전망대 보석을 찾아요','무너진 다리':'다리가 무너져서 다시 건널 수 없어요',
         '용암이 흘러요':'지금은 용암이 흘러요. 다른 길로 가거나 한 번 기다려요','별빛 문 · 보석 필요':'별빛 문은 전망대 보석이 있어야 열려요'}[why]??'먼저 열쇠를 찾아요');
       return;
     }
-    if(stage.limit&&spent+option.edge.cost>stage.limit){setStatus('이 길은 남은 걸음으로 갈 수 없어요');return}
+    if(stage.limit&&spent+option.edge.cost>stage.limit){playSfx('nope');setStatus('이 길은 남은 걸음으로 갈 수 없어요');return}
     spent+=option.edge.cost;moves++;
     const crossed=made.indexOf(option.edge);
     if(mechanic(crossed)==='fragile'&&!broken.includes(crossed))broken.push(crossed);

@@ -1,4 +1,4 @@
-import {preparePlacementSound,playPlacementSound} from './sound.js';
+import {preparePlacementSound,playPlacementSound,playSfx} from './sound.js';
 import {slot} from './journey.js';
 import {showVictory,openResultSelect} from './victory.js';
 
@@ -284,6 +284,7 @@ export function makeGemWorkshop(root){
   function play(move){
     if(state.turn!==0||state.done||!applyWorkshopMove(state,move))return;
     sound(move.kind==='buy');picked=[];hintOn=false;
+    if(state.lastNoble!=null&&state.players[0].nobles.includes(state.lastNoble))setTimeout(()=>playSfx('goal'),250);
     render();
     if(state.turn===1&&!state.done)schedule();
     else if(state.done)finishGame();

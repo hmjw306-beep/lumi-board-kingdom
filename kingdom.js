@@ -1,9 +1,9 @@
 // 왕국 키우기: 아이별 프로필, 보석 보상, 건물 짓기, 루미 꾸미기.
 // 모든 데이터는 이 기기의 localStorage에만 저장돼요.
 import {speakLumi} from './lumi.js';
-import {playVictorySound, preparePlacementSound} from './sound.js';
+import {playVictorySound, preparePlacementSound, playSfx} from './sound.js';
 import {art} from './art.js';
-import {burst} from './fx.js';
+import {burst,burstAt} from './fx.js';
 
 const byId=id=>document.getElementById(id);
 const MAX_PROFILES=4;
@@ -156,6 +156,7 @@ export function weeklyEvent(st,event){
 export function announceWeekly(done,st){
   if(!done.length)return;
   const all=st.weekly.claimed.length===st.weekly.goals.length;
+  setTimeout(()=>playSfx('goal'),1800);
   setTimeout(()=>toast('📅 이번 주 목표 달성! '+done.map(g=>g.text).join(', ')+' · 보석 +'+(done.length*WEEKLY_GEMS+(all?WEEKLY_BONUS:0))+(all?' · 이번 주 목표를 모두 해냈어요!':'')),1800);
 }
 
@@ -340,6 +341,7 @@ door.type='button';door.className='kingdom-door';
 document.querySelector('.room-doors').append(door);
 door.onclick=()=>openKingdom();
 
+let lastGems={id:null,n:0};
 function refreshHeader(){
   const p=activeProfile(), st=state();
   chip.innerHTML='';
@@ -349,6 +351,11 @@ function refreshHeader(){
   chip.setAttribute('aria-label','플레이어: '+p.name+' · 바꾸기');
   gemChip.innerHTML='<span aria-hidden="true">💎</span> <b></b>';
   gemChip.querySelector('b').textContent=st.gems;
+  // 보석이 늘면 머리말 보석 칸이 톡 튀어요(프로필이 같을 때만).
+  if(lastGems.id===p.id&&st.gems>lastGems.n&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    gemChip.classList.remove('gem-bump');void gemChip.offsetWidth;gemChip.classList.add('gem-bump');
+  }
+  lastGems={id:p.id,n:st.gems};
   gemChip.setAttribute('aria-label','보석 '+st.gems+'개 · 내 왕국 열기');
   const goal=nextGoal(st);
   door.innerHTML=`<span class="door-scene" aria-hidden="true"></span><span class="door-copy"><strong></strong><small></small></span><span class="door-gems"><span aria-hidden="true">💎</span> <b></b></span>`;
@@ -578,6 +585,13 @@ function renderFamily(){
   }
   box.replaceChildren(head,row);
 }
+// 방금 지은(키운) 건물 위에서 반짝임을 터뜨려요.
+function sparkleBuilt(){
+  setTimeout(()=>{
+    const el=view.querySelector('.plot.fresh');
+    if(el)burstAt(el,'combo');
+  },650);
+}
 function celebrate(){
   if(!byId('sound')?.checked)return;
   preparePlacementSound();
@@ -592,7 +606,7 @@ function buildIt(b){
   const stickers=collectStickers(st);
   saveState(st);
   if(stickers.length)setTimeout(()=>announceStickers(stickers),1200);
-  celebrate();
+  playSfx('build');sparkleBuilt();
   const done=st.built.length===BUILDINGS.length;
   speakLumi(done?'우와! 왕국이 완성됐어! 정말 멋진 왕이야!':josa(b.name,'이','가')+' 생겼어! 왕국이 점점 멋져지고 있어.');
   view.querySelector('.kingdom-scene').scrollIntoView({behavior:'smooth',block:'nearest'});
@@ -608,7 +622,7 @@ function upgradeIt(b){
   const stickers=collectStickers(st);
   saveState(st);
   if(stickers.length)setTimeout(()=>announceStickers(stickers),1200);
-  celebrate();
+  playSfx('build');sparkleBuilt();
   speakLumi(josa(b.name,'이','가')+' '+(level+1)+'단계로 커졌어! 더 멋져졌다!');
   view.querySelector('.kingdom-scene').scrollIntoView({behavior:'smooth',block:'nearest'});
 }

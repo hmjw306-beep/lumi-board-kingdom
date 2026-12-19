@@ -430,3 +430,20 @@ html body #activityView .sp-hinted{outline:3px solid #f2b630;outline-offset:2px;
 #kingdomView .family-card .fam-face{font-size:26px}
 #kingdomView .family-card small{font-size:12px;color:#6a5a3a}
 @media(max-width:600px){#kingdomView .kingdom-weekly li{grid-template-columns:24px 1fr 60px 46px;font-size:13px}}
+/* ---------- 작은 연출 ---------- */
+/* 보석이 늘면 머리말 보석 칸이 톡 튀어요 */
+.gem-bump{animation:gemBump .55s cubic-bezier(.3,1.6,.5,1)}
+@keyframes gemBump{0%{transform:scale(1)}35%{transform:scale(1.22)}100%{transform:scale(1)}}
+/* 결과 창 보석 숫자가 다 오르면 한 번 커져요 */
+.victory .reward-amount.pop{animation:rewardPop .45s cubic-bezier(.3,1.7,.5,1)}
+@keyframes rewardPop{40%{transform:scale(1.18)}}
+/* 화면이 바뀔 때 살짝 떠오르며 나타나요 */
+:is(#gameView,#activityView,#kingdomView,#adventureView):not([hidden]){animation:viewIn .32s cubic-bezier(.2,.8,.3,1)}
+@keyframes viewIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+dialog[open]:is(.victory,.game-menu,.daily-menu){animation:dialogIn .28s cubic-bezier(.2,1.3,.4,1)}
+@keyframes dialogIn{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+/* 누르는 느낌: 주요 버튼이 눌릴 때 살짝 들어가요 */
+:is(.result-actions,.sp-actions,.maze-choices,.activity-toolbar,.menu-footer,.shop-card) button:active:not(:disabled){transform:translateY(2px) scale(.97);transition:transform .06s}
+@media(prefers-reduced-motion:reduce){
+ .gem-bump,.victory .reward-amount.pop,:is(#gameView,#activityView,#kingdomView,#adventureView):not([hidden]),dialog[open]:is(.victory,.game-menu,.daily-menu){animation:none}
+}

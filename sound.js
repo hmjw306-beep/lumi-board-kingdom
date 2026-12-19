@@ -105,3 +105,42 @@ export function playVictorySound(game) {
     note.stop(start+(game?.82:.3));
   });
 }
+
+// ---------- 짧은 효과음 ----------
+// 모두 그 자리에서 합성해요(파일 없음). 설정의 '소리'가 꺼져 있으면 울리지 않아요.
+const soundOn=()=>document.getElementById('sound')?.checked!==false;
+function tone(freq,start,length,{type='sine',gain=.09,slide=0}={}){
+  const note=context.createOscillator(),volume=context.createGain();
+  note.type=type;note.frequency.setValueAtTime(freq,start);
+  if(slide)note.frequency.exponentialRampToValueAtTime(freq*slide,start+length);
+  volume.gain.setValueAtTime(.0001,start);
+  volume.gain.exponentialRampToValueAtTime(gain,start+.012);
+  volume.gain.exponentialRampToValueAtTime(.0001,start+length);
+  note.connect(volume).connect(context.destination);
+  note.onended=()=>{note.disconnect();volume.disconnect()};
+  note.start(start);note.stop(start+length+.02);
+}
+const SFX={
+  // 보석을 받았을 때: 맑은 종소리 두 번
+  gem:t=>{tone(1318.5,t,.32,{gain:.07});tone(1975.5,t+.07,.4,{gain:.06});tone(2637,t+.14,.3,{gain:.03})},
+  // 숫자가 올라갈 때: 아주 짧은 톡
+  tick:t=>tone(1760+Math.random()*220,t,.05,{type:'triangle',gain:.025}),
+  // 건물 짓기·키우기: 쿵 하고 올라가는 화음
+  build:t=>{tone(130,t,.22,{type:'triangle',gain:.12,slide:.6});[523.3,659.3,784,1046.5].forEach((f,i)=>tone(f,t+.12+i*.07,.35,{gain:.06}))},
+  // 목표 달성: 짧은 팡파르
+  goal:t=>{[784,988,1175,1568].forEach((f,i)=>tone(f,t+i*.09,i===3?.5:.16,{type:'triangle',gain:.07}))},
+  // 열쇠·보석·봉인 줍기
+  pickup:t=>{tone(880,t,.12,{gain:.06,slide:1.5});tone(1760,t+.08,.25,{gain:.05})},
+  // 잠긴 길·못 하는 행동: 부드러운 '뿌'
+  nope:t=>{tone(220,t,.14,{type:'triangle',gain:.07,slide:.8});tone(196,t+.12,.16,{type:'triangle',gain:.05,slide:.8})},
+  // 다음 단계로: 위로 쓸어 올리는 소리
+  next:t=>{tone(392,t,.28,{type:'sine',gain:.06,slide:2.2});tone(784,t+.18,.3,{gain:.05})},
+};
+export function playSfx(name){
+  if(!soundOn()||!SFX[name])return;
+  try{
+    preparePlacementSound();
+    if(context?.state!=='running'){context?.resume?.().then(()=>SFX[name](context.currentTime)).catch(()=>{});return}
+    SFX[name](context.currentTime);
+  }catch{}
+}

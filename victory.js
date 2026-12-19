@@ -1,6 +1,7 @@
 import {art} from './art.js';
 import {slot} from './journey.js';
-import {playVictorySound, preparePlacementSound} from './sound.js';
+import {playVictorySound, preparePlacementSound, playSfx} from './sound.js';
+import {burstAt} from './fx.js';
 import {rewardResult} from './kingdom.js';
 
 const panel=document.createElement('dialog');
@@ -53,6 +54,27 @@ restart.onclick=()=>{
   action?.();
 };
 
+// 받은 보석 숫자가 0부터 톡톡 올라가고, 다 오르면 종소리와 반짝임이 나요.
+function countUp(box){
+  const b=box.querySelector('.reward-amount b');
+  const total=Number(b?.textContent)||0;
+  if(!total)return;
+  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(still){setTimeout(()=>playSfx('gem'),500);return}
+  const steps=Math.min(total,12),start=performance.now()+450,length=650;
+  b.textContent='0';
+  let shown=0;
+  const step=now=>{
+    if(!panel.open)return;
+    const k=Math.max(0,Math.min(1,(now-start)/length));
+    const n=Math.round(total*k);
+    if(n!==shown&&Math.floor(n/total*steps)!==Math.floor(shown/total*steps))playSfx('tick');
+    shown=n;b.textContent=String(n);
+    if(k<1)requestAnimationFrame(step);
+    else{playSfx('gem');burstAt(box.querySelector('.reward-amount'),'match');box.querySelector('.reward-amount').classList.add('pop')}
+  };
+  requestAnimationFrame(step);
+}
 export function hideVictory(){
   if(panel.open)panel.close();
 }
@@ -73,7 +95,7 @@ export function showVictory({title,detail,kind='win',sound=false,restartMatch,ch
       // 마지막 단계가 아니면 '다음 단계' 버튼을 보여 줘요.
       if(select.selectedIndex+1<select.options.length){next.hidden=false;panel.classList.add('has-next')}
       next.onclick=()=>{
-        hideVictory();
+        playSfx('next');hideVictory();
         select.selectedIndex++;
         select.dispatchEvent(new Event('change'));
         select.scrollIntoView({block:'start'});
@@ -83,12 +105,16 @@ export function showVictory({title,detail,kind='win',sound=false,restartMatch,ch
   rematch=restartMatch;
   panel.querySelector('.reward-gain')?.remove();
   // reward가 있는 결과(끝까지 둔 대국·퍼즐)만 보석을 줘요.
-  if(reward)panel.querySelector('.rematch-question').before(rewardResult({kind,...reward}));
+  if(reward){
+    const box=rewardResult({kind,...reward});
+    panel.querySelector('.rematch-question').before(box);
+    countUp(box);
+  }
   // 대국에서 이기면 '다음 레벨 도전' 버튼(보상으로 다음 단계가 열린 뒤에 확인해요).
   if(kind==='win'&&nextStep&&nextStep.available()){
     next.textContent=nextStep.text+' ›';
     next.hidden=false;panel.classList.add('has-next');
-    next.onclick=()=>{hideVictory();nextStep.go()};
+    next.onclick=()=>{playSfx('next');hideVictory();nextStep.go()};
   }else if(next.hidden)next.textContent='다음 단계 ›';
   changeLevel=changeDifficulty;
   difficulty.hidden=!changeLevel;
