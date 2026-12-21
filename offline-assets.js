@@ -1,8 +1,8 @@
 const GAME_ASSETS = {
-  "version": "board-lumi-90",
+  "version": "board-lumi-91",
   "files": [
     "realm.js","realm.css","realm-wide.webp","realm-tall.webp",
-    "district.webp","cape.svg","pouch.svg","district.css","lands.webp","trail.webp","town.webp","seasons.webp","jewels.webp","jewels2.webp","town2.webp","town3.webp","realm-map.webp","badges.webp","vendor/RoundedBoxGeometry.js","finishing.css",
+    "district.webp","cape.svg","pouch.svg","district.css","lands.webp","trail.webp","town.webp","seasons.webp","jewels.webp","jewels2.webp","maze-ground-0.webp","maze-ground-1.webp","maze-ground-2.webp","maze-ground-3.webp","maze-ground-4.webp","town2.webp","town3.webp","realm-map.webp","badges.webp","vendor/RoundedBoxGeometry.js","finishing.css",
     "play-memory.webp",
     "play-workshop.webp",
     "play-reversi.webp",

@@ -465,17 +465,27 @@ export function makeTreasureMaze(root,{sound,placeSound}){
   const clayDetail=clayMap();
   turf[0].material.map=clayDetail;
   // 지역별 땅 그림(maze-ground-<지역>.webp)이 준비된 지역 번호를 여기에 적어요. 그림이 있으면 그 그림을 깔아요.
-  const GROUND_ART=[];
-  const groundArt=[];
-  function useGroundArt(region){
-    const has=GROUND_ART.includes(region);
-    if(has&&!groundArt[region]){
-      groundArt[region]=new T.TextureLoader().load(`maze-ground-${region}.webp`);
-      groundArt[region].colorSpace=T.SRGBColorSpace;groundArt[region].anisotropy=8;
-    }
+  const GROUND_ART=[0,1,2,3,4];
+  const groundArt=[],groundReady=[];
+  let groundRegion=-1;
+  // 지역 땅 그림을 미리 불러 두고, 다 불러온 뒤에만 깔아요. (불러오는 중에 깔면 땅이 검게 보여요)
+  for(const region of GROUND_ART){
+    const tex=new T.TextureLoader().load(`maze-ground-${region}.webp`,()=>{
+      groundReady[region]=true;
+      if(groundRegion===region)applyGround(region);
+    });
+    tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8;groundArt[region]=tex;
+  }
+  function applyGround(region){
+    const has=!!groundReady[region];
     turf[0].material.map=has?groundArt[region]:clayDetail;
+    turf[0].material.color.setHex(has?0xffffff:[0x98c976,0xd6b878,0xd2eaf8,0x8c7469,0xa99ad6][region]);
     turf[0].material.needsUpdate=true;
     return has;
+  }
+  function useGroundArt(region){
+    groundRegion=region;
+    return applyGround(region);
   }
   // 땅에 큰 얼룩(밝은 풀밭·짙은 웅덩이)과 가장자리 그늘을 넣어 한 가지 색으로 칠한 느낌을 없애요.
   function shadeGround(stageIndex,region,art=false){
