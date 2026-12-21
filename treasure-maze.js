@@ -180,17 +180,65 @@ function routeCurve(a,b,bend,region=0){
   return new T.CatmullRomCurve3(samples);
 }
 function strip(curve,width,color,raise=0){
-  const positions=[],indices=[];
+  const positions=[],indices=[],uvs=[];
+  const length=curve.getLength();
   for(let i=0;i<=32;i++){
     const t=i/32,p=curve.getPoint(t),d=curve.getTangent(t);
     const half=width/(2*Math.hypot(d.x,d.z));
     positions.push(p.x-d.z*half,p.y+raise,p.z+d.x*half,p.x+d.z*half,p.y+raise,p.z-d.x*half);
+    // 가로는 길 폭(0~1), 세로는 실제 길이를 따라가서 흙길 무늬가 늘어나지 않아요.
+    uvs.push(0,t*length/width,1,t*length/width);
     if(i)indices.push(2*i-2,2*i-1,2*i,2*i-1,2*i+1,2*i);
   }
   const geo=new T.BufferGeometry();
   geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+  geo.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));
   geo.setIndex(indices);geo.computeVertexNormals();
   return new T.Mesh(geo,new T.MeshStandardMaterial({color,side:T.DoubleSide,roughness:.86}));
+}
+// 흙길 무늬: 고운 흙 알갱이, 작은 자갈, 가장자리로 갈수록 살짝 짙어지는 그늘. (색은 지역 길 색을 곱해요)
+let dirtTexture=null;
+function dirtMap(){
+  if(dirtTexture)return dirtTexture;
+  const c=document.createElement('canvas');c.width=128;c.height=256;
+  const g=c.getContext('2d');
+  g.fillStyle='#f2f2f2';g.fillRect(0,0,128,256);
+  let s=12345;const r=()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296};
+  for(let i=0;i<1400;i++){
+    const v=200+Math.floor(r()*70);g.fillStyle=`rgba(${v},${v},${v},.5)`;
+    g.fillRect(r()*128,r()*256,1+r()*2,1+r()*2);
+  }
+  for(let i=0;i<26;i++){
+    const x=14+r()*100,y=r()*256,w=3+r()*5,h=2+r()*3;
+    for(const dy of [0,256,-256]){
+      g.fillStyle='rgba(120,100,80,.28)';g.beginPath();g.ellipse(x+1,y+dy+1.5,w,h,0,0,7);g.fill();
+      g.fillStyle='rgba(255,255,255,.85)';g.beginPath();g.ellipse(x,y+dy,w,h,0,0,7);g.fill();
+    }
+  }
+  const edge=g.createLinearGradient(0,0,128,0);
+  edge.addColorStop(0,'rgba(90,70,50,.42)');edge.addColorStop(.16,'rgba(90,70,50,0)');
+  edge.addColorStop(.84,'rgba(90,70,50,0)');edge.addColorStop(1,'rgba(90,70,50,.42)');
+  g.fillStyle=edge;g.fillRect(0,0,128,256);
+  dirtTexture=new T.CanvasTexture(c);
+  dirtTexture.wrapS=T.ClampToEdgeWrapping;dirtTexture.wrapT=T.RepeatWrapping;
+  dirtTexture.repeat.set(1,.5);dirtTexture.colorSpace=T.SRGBColorSpace;dirtTexture.anisotropy=4;
+  return dirtTexture;
+}
+// 땅 표면의 손으로 빚은 점토 느낌: 아주 옅은 얼룩과 알갱이. (지역 땅색을 곱해요)
+function clayMap(){
+  const c=document.createElement('canvas');c.width=c.height=512;
+  const g=c.getContext('2d');
+  g.fillStyle='#f4f4f4';g.fillRect(0,0,512,512);
+  let s=777;const r=()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296};
+  for(let i=0;i<220;i++){
+    const x=r()*512,y=r()*512,rad=8+r()*34,v=r()<.5?255:215;
+    const f=g.createRadialGradient(x,y,0,x,y,rad);
+    f.addColorStop(0,`rgba(${v},${v},${v},.35)`);f.addColorStop(1,`rgba(${v},${v},${v},0)`);
+    g.fillStyle=f;g.fillRect(x-rad,y-rad,rad*2,rad*2);
+  }
+  for(let i=0;i<5000;i++){const v=205+Math.floor(r()*50);g.fillStyle=`rgba(${v},${v},${v},.45)`;g.fillRect(r()*512,r()*512,1.4,1.4)}
+  const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(3,2.4);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;
+  return t;
 }
 const river=new T.CatmullRomCurve3([
   new T.Vector3(-.24,.06,-8.85),new T.Vector3(.32,.06,-3.35),new T.Vector3(.11,.06,-2.3),
@@ -383,13 +431,24 @@ export function makeTreasureMaze(root,{sound,placeSound}){
     shape.lineTo(x+width,z+depth-radius);shape.quadraticCurveTo(x+width,z+depth,x+width-radius,z+depth);
     shape.lineTo(x+radius,z+depth);shape.quadraticCurveTo(x,z+depth,x,z+depth-radius);
     shape.lineTo(x,z+radius);shape.quadraticCurveTo(x,z,x+radius,z);
-    const geometry=new T.ExtrudeGeometry(shape,{depth:height,bevelEnabled:true,bevelThickness:.12,bevelSize:.18,bevelSegments:6,steps:1,curveSegments:8});
+    const geometry=new T.ExtrudeGeometry(shape,{depth:height,bevelEnabled:true,bevelThickness:.12,bevelSize:.18,bevelSegments:6,steps:8,curveSegments:8});
     geometry.rotateX(-Math.PI/2);
+    // 판 옆면을 흙 단면처럼: 위쪽은 밝은 겉흙, 아래로 갈수록 짙은 층이 물결치듯 겹쳐요.
+    const pos=geometry.attributes.position,colors=new Float32Array(pos.count*3);
+    for(let i=0;i<pos.count;i++){
+      const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);
+      const t=(y+.12)/(height+.24),wave=Math.sin(x*1.7+z*.9)*.05+Math.sin(x*4.1-z*2.3)*.02;
+      const band=t+wave;
+      const v=band>.82?1.12:band>.62?.98:band>.42?.9:band>.22?.82:.74;
+      colors.set([v,v,v],i*3);
+    }
+    geometry.setAttribute('color',new T.BufferAttribute(colors,3));
     return geometry;
   }
   const turf=[];
   // A continuous island base under both banks and the river bed.
   const island=object(islandGeometry(19.5,15.3,.67,1.1),0xa95d54,1.15,-.89,-1.15);
+  island.material.vertexColors=true;
   const grassW=19.25,grassD=15.04;
   const grass=new T.PlaneGeometry(grassW,grassD,96,48);
   grass.rotateX(-Math.PI/2);
@@ -403,15 +462,30 @@ export function makeTreasureMaze(root,{sound,placeSound}){
   grass.setAttribute('color',new T.Float32BufferAttribute(new Float32Array(attr.count*3).fill(1),3));
   turf.push(object(grass,0x83b766,1.15,0,-1.15));
   turf[0].material.vertexColors=true;
+  const clayDetail=clayMap();
+  turf[0].material.map=clayDetail;
+  // 지역별 땅 그림(maze-ground-<지역>.webp)이 준비된 지역 번호를 여기에 적어요. 그림이 있으면 그 그림을 깔아요.
+  const GROUND_ART=[];
+  const groundArt=[];
+  function useGroundArt(region){
+    const has=GROUND_ART.includes(region);
+    if(has&&!groundArt[region]){
+      groundArt[region]=new T.TextureLoader().load(`maze-ground-${region}.webp`);
+      groundArt[region].colorSpace=T.SRGBColorSpace;groundArt[region].anisotropy=8;
+    }
+    turf[0].material.map=has?groundArt[region]:clayDetail;
+    turf[0].material.needsUpdate=true;
+    return has;
+  }
   // 땅에 큰 얼룩(밝은 풀밭·짙은 웅덩이)과 가장자리 그늘을 넣어 한 가지 색으로 칠한 느낌을 없애요.
-  function shadeGround(stageIndex,region){
+  function shadeGround(stageIndex,region,art=false){
     const col=grass.attributes.color,ox=stageIndex*1.7,oz=stageIndex*2.3;
     const warm=[[1.04,1.02,.92],[1.05,1,.9],[.97,1,1.05],[1.06,.97,.92],[1.02,.98,1.05]][region];
     for(let i=0;i<attr.count;i++){
       const x=attr.getX(i),z=attr.getZ(i);
       const n=Math.sin(x*.55+ox)*Math.cos(z*.48-oz)*.5+Math.sin(x*1.3-z*.9+oz)*.3+Math.sin(x*2.7+z*2.1+ox*.5)*.12;
       const edge=Math.max(Math.abs(x)/(grassW/2),Math.abs(z)/(grassD/2));
-      const shade=1+n*.2-Math.max(0,edge-.74)*.45;
+      const shade=1+(art?n*.06:n*.2)-Math.max(0,edge-.74)*.45;
       const t=Math.max(0,n);
       col.setXYZ(i,shade*(1+(warm[0]-1)*t),shade*(1+(warm[1]-1)*t),shade*(1+(warm[2]-1)*t));
     }
@@ -487,16 +561,17 @@ export function makeTreasureMaze(root,{sound,placeSound}){
   // 길은 홈 화면처럼 넓고 부드러운 모래빛 흙길이에요. 테두리는 짙은 갈색 대신 한 톤 진한 모래색.
   // 지역마다 땅색과 잘 구별되는 길 색: 정원 모래길, 유적 회백색 돌길, 빙하 따뜻한 흙길, 화산 모래길, 궁전 크림색 길.
   const ROADS=[
-    {color:0xf3cf98,rim:0xd29a5e,stripe:0xfde6bf},
-    {color:0xece4d6,rim:0x9c7a55,stripe:0xf8f3ea},
-    {color:0xe2b47c,rim:0xa8744a,stripe:0xf0cc98},
-    {color:0xf3cf98,rim:0xc98a52,stripe:0xfde6bf},
-    {color:0xfbe6c4,rim:0xc99560,stripe:0xfff3dc},
+    {color:0xe2b37c,rim:0x6f9c55,stripe:0xf0cf9e},
+    {color:0xc4b49c,rim:0xb08e55,stripe:0xdcd0bc},
+    {color:0xc9a07a,rim:0xa3bfd4,stripe:0xdcbc98},
+    {color:0xd7a46c,rim:0x5f4a44,stripe:0xe8c090},
+    {color:0xeccbb0,rim:0x8676b6,stripe:0xf6e0cc},
   ];
-  const ROAD={w:.7,edge:.86,...ROADS[0]};
+  const ROAD={w:.7,edge:.9,...ROADS[0]};
   const made=routes.map(([a,b,cost,bend,gate])=>{
     const curve=routeCurve(a,b,bend);
     const outline=strip(curve,ROAD.edge,ROAD.rim,-.011),path=strip(curve,ROAD.w,ROAD.color);
+    path.material.map=dirtMap();
     scene.add(outline,path);
     return {a,b,cost,gate,curve,path,outline};
   });
@@ -610,7 +685,7 @@ export function makeTreasureMaze(root,{sound,placeSound}){
       const wood=deck||aboveGround;
       const slab=object(new T.BoxGeometry(deck?.92:aboveGround?.74:.6,wood?.055:.014,deck?.235:wood?.2:.13),deck?0xdd944e:aboveGround?0xc9915e:ROAD.stripe,p.x,p.y+(wood?.025:.008),p.z);
       slab.rotation.y=Math.atan2(d.x,d.z);paving.attach(slab);
-      slab.userData.skip=!wood&&i%2===1;slab.userData.wood=wood;
+      slab.userData.skip=!wood;slab.userData.wood=wood;
       if(slab.userData.skip)slab.visible=false;
       if(deck)for(const side of [-1,1]){
         const curb=object(new T.BoxGeometry(.075,.15,.255),0x713c27,p.x+side*.43*d.z,p.y+.08,p.z-side*.43*d.x);
@@ -1308,7 +1383,8 @@ export function makeTreasureMaze(root,{sound,placeSound}){
     // Make room on the ridge for the local towers, arches and ice spires.
     peaks.forEach((peak,i)=>peak.visible=!chapter||![0,4,7,8].includes(i));
     landmarks.forEach((parts,i)=>parts.forEach(part=>part.visible=i===chapter));
-    for(const mesh of turf)mesh.material.color.setHex([0x98c976,0xd6b878,0xd2eaf8,0x8c7469,0xa99ad6][chapter]);
+    const art=useGroundArt(chapter);
+    for(const mesh of turf)mesh.material.color.setHex(art?0xffffff:[0x98c976,0xd6b878,0xd2eaf8,0x8c7469,0xa99ad6][chapter]);
     pool.material.color.setHex([0xc4daf2,0xf0d6b2,0xc8def2,0xf0c8b4,0xd6d0f2][chapter]);
     // 판 옆면도 지역에 맞춰요: 흙, 사암, 얼음, 현무암, 궁전 석재.
     // 산도 지역 빛깔로 물들여요(정점 색에 곱해져요).
@@ -1316,7 +1392,7 @@ export function makeTreasureMaze(root,{sound,placeSound}){
     island.material.color.setHex([0xa95d54,0xb98a55,0x9cc3e2,0x4e3f3c,0x8a7fb8][chapter]);
     summit.material.color.setHex([0x669042,0xc29a58,0xe6f1fb,0x5e4c48,0x8f7fc4][chapter]);
     for(const mesh of [water,waterLip])mesh.material.color.setHex([colors.water,0x3f9e98,0x74bfe2,0xe8682c,0x6f83cf][chapter]);
-    shadeGround(Number(select.value),chapter);
+    shadeGround(Number(select.value),chapter,art);
     scene.background=skyFor(chapter);
     sun.color.set([0xffebd5,0xffd399,0xc3ebff,0xff9664,0xbfbaff][chapter]);
     made.forEach((edge,i)=>edge.cost=stage.costs?.[i]??routes[i][2]);
