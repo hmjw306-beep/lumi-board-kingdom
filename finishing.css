@@ -154,6 +154,37 @@ html body #adventureView .adventure-games button[aria-selected=true] :is(strong,
 #activityView .maze-pin.junction.maze-pin-active[data-mark=key]::before{filter:brightness(.45)}
 
 /* 새 공방 카드 그림과 건물 2·3단계 그림 */
-html body #activityView[data-game=workshop] .jewel-art.sp-art.art2{background-image:url(jewels2.webp)}
+html body #activityView[data-game=workshop] .jewel-art.art2{background-image:url(jewels2.webp)}
 #kingdomView .plot.built.lv2 .town-piece,#kingdomView .shop-card[data-level="2"] .town-piece{background-image:url(town2.webp)}
 #kingdomView .plot.built.lv3 .town-piece,#kingdomView .shop-card[data-level="3"] .town-piece{background-image:url(town3.webp)}
+
+/* 보석 공방: 카드 그림이 점수 띠에 가리지 않게, 보석 금고·내 공방은 화면 아래에 붙어 있게 */
+html body #activityView[data-game=workshop] .sp-art{background:#fff6e9;overflow:hidden}
+html body #activityView[data-game=workshop] .sp-art>.sp-art-img{position:absolute;top:27px;bottom:1px;left:50%;transform:translateX(-50%);width:auto;height:auto;aspect-ratio:1;box-shadow:none;border-radius:0}
+@media(min-width:960px) and (min-height:640px){
+ html body #activityView[data-game=workshop] .activity-body.sp-root{overflow:clip}
+ html body #activityView[data-game=workshop] .sp-side{position:sticky;bottom:0;z-index:6;grid-template-columns:1.55fr 1fr 1fr;gap:8px;padding:8px;margin:0 -4px;background:#f3f6fcf2;border-radius:18px;box-shadow:0 -8px 18px #29384d26;backdrop-filter:blur(4px)}
+ html body #activityView[data-game=workshop] .sp-side>section{padding:8px}
+ html body #activityView[data-game=workshop] .sp-bank-gems{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+ html body #activityView[data-game=workshop] .sp-bank-gems button{min-height:52px;padding:4px 1px}
+ html body #activityView[data-game=workshop] .sp-bank-gems .mint>i{width:26px}
+ html body #activityView[data-game=workshop] .sp-bank>p{margin:4px 0;font-size:12px}
+ html body #activityView[data-game=workshop] .sp-bank .sp-actions button{min-height:40px}
+ html body #activityView[data-game=workshop] .sp-player h3{font-size:14px}
+ html body #activityView[data-game=workshop] .sp-player p{margin:2px 0;font-size:11px}
+}
+
+/* 오늘의 퍼즐: 창 안에 판과 결과가 넘치지 않게 판 크기를 화면 높이에 맞추고, 칸 이름을 작게 표시해요. */
+html body dialog.daily-menu[open] .daily-board{width:min(440px,calc(100vw - 48px),max(240px,calc(100dvh - 340px)))}
+html body dialog.daily-menu[open]:has([data-done]:not([hidden])) .daily-board{width:min(440px,calc(100vw - 48px),max(220px,calc(100dvh - 470px)))}
+html body dialog.daily-menu[open]:has([data-done]:not([hidden])) .daily-goal{display:none}
+html body dialog.daily-menu[open] .daily-done{margin:8px 20px 4px;padding:10px 12px}
+html body dialog.daily-menu[open] .daily-done p{margin:3px 0}
+html body dialog.daily-menu[open] .daily-more{margin-top:8px;min-height:44px;padding:0 18px;font-weight:800}
+.daily-board .coord{position:absolute;font:700 10px/1 system-ui,sans-serif;font-style:normal;color:#4d5f74;opacity:.75;pointer-events:none}
+.daily-board .coord.rank{top:3px;left:4px}.daily-board .coord.file{right:4px;bottom:3px}
+.daily-board .sq.dark .coord{color:#f4ecdc}
+
+/* 내 왕국: 알림과 말풍선이 겹치지 않게, 건물을 지은 뒤 왕국 그림 위쪽이 머리띠에 가리지 않게 */
+body.toasting #kingdomView .scene-empty{opacity:0;transition:opacity .2s}
+#kingdomView .kingdom-scene{scroll-margin-top:84px}

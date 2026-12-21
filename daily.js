@@ -86,8 +86,13 @@ const NAME={k:'킹',q:'퀸',r:'룩',b:'비숍',n:'나이트',p:'폰'};
 // ---------- 오늘의 문제 고르기 ----------
 function dayNumber(){const d=new Date();return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000)}
 function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-export function todaysPuzzle(){
-  const n=dayNumber();
+export function todaysPuzzle(){return puzzleFor(dayNumber())}
+// 연습 문제: 오늘 퍼즐을 푼 뒤 보석 없이 더 풀 수 있어요. 앞으로 나올 오늘의 퍼즐과 겹치지 않게 다른 번호를 써요.
+function practicePuzzle(k){
+  if(k%2===0)return {type:'chess',...CHESS_PUZZLES[(Math.floor(dayNumber()/2)+23+k*7)%CHESS_PUZZLES.length]};
+  return {type:'gomoku',...makeGomoku(900001+k*2)};
+}
+function puzzleFor(n){
   if(n%2===0)return {type:'chess',...CHESS_PUZZLES[(n/2)%CHESS_PUZZLES.length]};
   return {type:'gomoku',...makeGomoku(n)};
 }
@@ -146,18 +151,20 @@ const boardEl=dialog.querySelector('[data-board]');
 const statusEl=dialog.querySelector('[data-status]');
 dialog.querySelector('[data-close]').onclick=()=>dialog.close();
 dialog.addEventListener('close',()=>stopLumi());
-let puzzle, game, grid, selected=null, hintLevel=0, wrong=0, solved=false, locked=false;
+let puzzle, game, grid, selected=null, hintLevel=0, wrong=0, solved=false, locked=false, practice=null, practiceCount=0;
 
 const sound=()=>byId('sound')?.checked;
 function say(text){statusEl.textContent=text}
 
-function start(){
-  puzzle=todaysPuzzle();
+function start(mode){
+  practice=mode==='practice'?practiceCount:mode==='again'?practice:null;
+  puzzle=practice==null?todaysPuzzle():practicePuzzle(practice);
+  dialog.classList.toggle('practice',practice!=null);
   selected=null;hintLevel=0;wrong=0;solved=false;locked=false;
   dialog.querySelector('[data-done]').hidden=true;
   dialog.querySelector('[data-hint]').disabled=false;
   const d=new Date();
-  dialog.querySelector('[data-date]').textContent='🧩 오늘의 퍼즐 · '+(d.getMonth()+1)+'월 '+d.getDate()+'일';
+  dialog.querySelector('[data-date]').textContent=practice!=null?'🧩 연습 문제 '+(practice+1)+' · 보석 없이 실력 쌓기':'🧩 오늘의 퍼즐 · '+(d.getMonth()+1)+'월 '+d.getDate()+'일';
   if(puzzle.type==='chess'){
     game=new Chess(puzzle.fen);
     dialog.querySelector('#dailyTitle').textContent='한 수로 체크메이트!';
@@ -168,7 +175,7 @@ function start(){
     dialog.querySelector('[data-goal]').textContent='흑 차례예요. 흑돌 하나를 놓아 다섯 개를 한 줄로 이어요.';
   }
   boardEl.dataset.type=puzzle.type;
-  say(st().daily.last===today()?'오늘 퍼즐은 이미 풀었어요! 다시 풀어 봐도 좋아요.':'천천히 생각해 봐요. 막히면 힌트를 눌러요.');
+  say(practice!=null?'연습 문제예요. 천천히 풀어 봐요.':st().daily.last===today()?'오늘 퍼즐은 이미 풀었어요! 다시 풀어 봐도 좋아요.':'천천히 생각해 봐요. 막히면 힌트를 눌러요.');
   draw();
 }
 const st=()=>state();
@@ -192,6 +199,9 @@ function drawChess(){
       p.textContent=GLYPH[piece.type]+'︎';
       b.append(p);
     }
+    // 칸 이름(a~h, 1~8)을 판 가장자리에 작게 보여 줘요.
+    if(f===0)b.append(Object.assign(document.createElement('i'),{className:'coord rank',textContent:String(rank),ariaHidden:'true'}));
+    if(rank===1)b.append(Object.assign(document.createElement('i'),{className:'coord file',textContent:files[f],ariaHidden:'true'}));
     if(sq===selected)b.classList.add('selected');
     if(targets.has(sq))b.classList.add(piece?'capture':'target');
     if(hint&&sq===hint.from)b.classList.add('hint');
@@ -260,7 +270,7 @@ dialog.querySelector('[data-hint]').onclick=()=>{
   say(hintLevel===1?puzzle.tip:'반짝이는 칸이 정답이에요. 한번 눌러 볼까요?');
   draw();
 };
-dialog.querySelector('[data-restart]').onclick=start;
+dialog.querySelector('[data-restart]').onclick=()=>start('again');
 
 function success(){
   solved=true;
@@ -269,10 +279,19 @@ function success(){
   const s=st(), day=today();
   const done=dialog.querySelector('[data-done]');
   done.hidden=false;
-  setTimeout(()=>done.scrollIntoView({block:'nearest',behavior:'smooth'}),60);
+  const more=()=>{
+    const b=document.createElement('button');b.type='button';b.className='daily-more';
+    b.textContent=practice!=null?'다음 연습 문제':'연습 문제 더 풀기';
+    b.onclick=()=>{if(practice!=null)practiceCount++;start('practice')};
+    done.append(b);
+  };
+  if(practice!=null){
+    done.innerHTML='<strong>정답이에요! 🎉</strong><p>연습 문제는 보석 없이 실력만 쑥쑥 자라요.</p>';
+    more();say('정답!');return;
+  }
   if(s.daily.last===day){
     done.innerHTML='<strong>정답이에요! 🎉</strong><p>오늘 보상은 이미 받았어요. 내일 새 퍼즐이 와요!</p>';
-    say('정답!');
+    more();say('정답!');
     return;
   }
   s.daily.streak=s.daily.last===today(-1)?s.daily.streak+1:1;
@@ -289,6 +308,7 @@ function success(){
   done.querySelector('.daily-gems').textContent='💎 +'+gems+(hintLevel?'':' (힌트 없이 풀어서 +1)');
   done.querySelector('.daily-streak').textContent=s.daily.streak>1?'🔥 '+s.daily.streak+'일 연속으로 풀었어요!':'🔥 연속 기록 시작!';
   done.querySelector('.daily-stickers').textContent=stickers.map(x=>'📒 새 스티커 '+x.icon+' '+x.name).join(' · ');
+  more();
   say('정답!');
   speakLumi(s.daily.streak>1?'정답이야! '+s.daily.streak+'일 연속이야, 정말 대단해!':'정답이야! 내일도 같이 풀자!');
 }

@@ -206,7 +206,12 @@ function renderMap(scrollToCurrent=false){
   mapEl.style.height=height+'px';
   const svg=mapEl.querySelector('.map-path');
   svg.setAttribute('viewBox','0 0 100 '+height);
-  const pts=list.map((node,i)=>node.kind==='graduation'?[80,PAD+ROW*.55]:[xAt(i),PAD+(sideLesson&&i>1?i-1:i)*ROW]);
+  // 졸업 대국은 길 옆 갈래 칸이에요. 길과 겹치지 않게 연습 칸과 Lv.1 사이 길의 반대쪽에 놓아요.
+  const pts=list.map((node,i)=>[xAt(i),PAD+(sideLesson&&i>1?i-1:i)*ROW]);
+  if(sideLesson&&list.length>2){
+    const mid=(pts[0][0]+pts[2][0])/2;
+    pts[1]=[Math.min(86,Math.max(14,mid<50?mid+34:mid-34)),PAD+ROW*.5];
+  }
   const main=pts.filter((_,i)=>list[i].kind!=='graduation');
   const d=main.map(([x,y],i)=>i?`C ${main[i-1][0]} ${y-ROW/2} ${x} ${main[i-1][1]+ROW/2} ${x} ${y}`:`M ${x} ${y}`).join(' ');
   svg.querySelectorAll('.verge,.paving,.road').forEach(e=>e.setAttribute('d',d));

@@ -28,6 +28,36 @@ export const moreNames=[
   ['파도 목걸이','나뭇잎 화관','하트 오르골','밤하늘 손거울','수정 깃펜','새장 펜던트','별자리 망원경','꽃 찻잔'],
   ['얼음 결정 왕관','사파이어 지구본','숲의 하프','불꽃 성배','별밤 시계','용의 보석 알','미니 보석 왕좌','왕실 보물 지도'],
 ];
+// 그림마다 어울리는 보석 색(0 다이아몬드, 1 사파이어, 2 에메랄드, 3 루비, 4 오닉스, -1 금빛 소품)이에요.
+// 카드 색에 맞는 그림을 먼저 쓰고, 판에 보이는 같은 단계 카드끼리는 그림이 겹치지 않게 골라요.
+const ART_TAGS=[
+  [3,2,1,-1,3,2,-1,-1,0,1,2,3,4,0,1,-1],
+  [3,2,1,-1,-1,2,1,-1,1,2,3,4,0,2,1,3],
+  [3,2,1,-1,3,0,1,-1,0,1,2,3,4,2,0,3],
+];
+const artName=(tier,slot)=>slot<8?names[tier][slot]:moreNames[tier][slot-8];
+function artChoices(card){
+  const tags=ART_TAGS[card.tier],pick=t=>tags.map((x,i)=>x===t?i:-1).filter(i=>i>=0);
+  const rot=list=>list.map((_,k)=>list[(k+card.id)%list.length]);
+  const own=rot(pick(card.color)),gold=rot(pick(-1)),rest=rot(tags.map((_,i)=>i).filter(i=>!own.includes(i)&&!gold.includes(i)));
+  return [...own,...gold,...rest].map(slot=>card.tier*16+slot);
+}
+let shownArt=new Map();
+function assignArt(state){
+  const next=new Map();
+  const ids=[...state.market.flat(),...state.players.flatMap(p=>p.reserved)].filter(id=>id!=null);
+  const used=[new Set(),new Set(),new Set()];
+  // 이미 판에 있던 카드는 그림을 유지해서, 새 카드가 들어와도 다른 카드 그림이 바뀌지 않아요.
+  for(const id of ids){const art=shownArt.get(id);if(art!=null&&!used[CARDS[id].tier].has(art)){next.set(id,art);used[CARDS[id].tier].add(art)}}
+  for(const id of [...ids].sort((a,b)=>a-b)){
+    if(next.has(id))continue;
+    const card=CARDS[id],art=artChoices(card).find(a=>!used[card.tier].has(a))??card.art;
+    next.set(id,art);used[card.tier].add(art);
+  }
+  shownArt=next;
+}
+const artOf=card=>shownArt.get(card.id)??card.art;
+const nameOf=card=>artName(card.tier,artOf(card)%16);
 const NOBLE_NAMES=['새벽 공작','호수 백작','장미 부인','별빛 기사','바람 남작','등불 후작','은방울 공주','숲의 왕자','종탑 영주','바다 여왕'];
 const levelNames=['입문','기본','도전'];
 const label=i=>GEMS[i].name;
@@ -36,8 +66,8 @@ const total=list=>list.reduce((a,b)=>a+b,0);
 const CARDS=(()=>{
   const seen=[[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0]];
   return CARD_DATA.map(([tier,points,color,...cost],id)=>{
-    const art=tier*16+(color+5*seen[tier][color]++)%16, slot=art%16;
-    return {id,tier,points,color,cost,art,name:slot<8?names[tier][slot]:moreNames[tier][slot-8]};
+    const art=artChoices({id,tier,color})[0],slot=art%16;seen[tier][color]++;
+    return {id,tier,points,color,cost,art,name:artName(tier,slot)};
   });
 })();
 const NOBLES=NOBLE_DATA.map((need,id)=>({id,need,points:NOBLE_POINTS,name:NOBLE_NAMES[id]}));
@@ -192,7 +222,7 @@ export function chooseWorkshopMove(state,level,random=Math.random){
       const tokens=me.tokens.slice();for(const i of move.gems)tokens[i]++;
       const gain=outlook({...me,tokens})-outlook(me);
       const over=Math.max(0,total(tokens)-HAND_LIMIT);
-      return {s:gain*12+move.gems.length*.15-over*4,why:goal?goal.name+'에 필요한 보석을 모았어요.':'보석을 모았어요.'};
+      return {s:gain*12+move.gems.length*.15-over*4,why:goal?nameOf(goal)+'에 필요한 보석을 모았어요.':'보석을 모았어요.'};
     }
     if(move.kind==='reserve'){
       if(move.deck!=null)return {s:-1+(state.bank[GOLD]?0.5:0),why:'덮인 카드를 예약하고 황금을 받았어요.'};
@@ -238,8 +268,8 @@ function describe(last,state){
   const {move}=last;
   const card=last.card!=null?cardById(last.card):null;
   if(move.kind==='take')return move.gems.length===2&&move.gems[0]===move.gems[1]?label(move.gems[0])+' 2개 받기':move.gems.map(label).join('·')+' 받기';
-  if(move.kind==='buy')return card.name+' 구매';
-  if(move.kind==='reserve')return (move.deck!=null?(['Ⅰ','Ⅱ','Ⅲ'][move.deck]+' 덮인 카드'):card.name)+' 예약'+(last.gold?' · 황금 1개':'');
+  if(move.kind==='buy')return nameOf(card)+' 구매';
+  if(move.kind==='reserve')return (move.deck!=null?(['Ⅰ','Ⅱ','Ⅲ'][move.deck]+' 덮인 카드'):nameOf(card))+' 예약'+(last.gold?' · 황금 1개':'');
   return '넘기기';
 }
 const RULES=[
@@ -329,8 +359,11 @@ export function makeGemWorkshop(root){
     const buy=moves.find(m=>m.kind==='buy'&&m.id===id);
     const reserve=moves.find(m=>m.kind==='reserve'&&m.id===id);
     box.classList.toggle('affordable',Boolean(buy));
-    const art=make('div','','jewel-art sp-art'+(card.art%16>=8?' art2':''));
-    art.style.backgroundPosition=artPosition(card.art);
+    // 그림은 점수 띠 아래 정사각형 칸에 통째로 보여요(위가 잘리거나 납작해지지 않게).
+    const art=make('div','','sp-art');
+    const pic=make('i','','jewel-art sp-art-img'+(artOf(card)%16>=8?' art2':''));
+    pic.style.backgroundPosition=artPosition(artOf(card));
+    art.append(pic);
     const top=make('div','','sp-card-top');
     top.append(make('strong',card.points?String(card.points):''),coin(card.color,'+1'));
     art.append(top);
@@ -340,7 +373,7 @@ export function makeGemWorkshop(root){
       if(mine&&me.bonus[i]+me.tokens[i]>=card.cost[i])c.classList.add('met');
       cost.append(c);
     }
-    box.append(art,make('h4',card.name),cost);
+    box.append(art,make('h4',nameOf(card)),cost);
     if(mine){
       const gap=shortfall(me,card);
       box.append(make('p',buy?'살 수 있어요':'보석 '+gap+'개 부족','sp-need'+(buy?' ready':'')));
@@ -349,7 +382,7 @@ export function makeGemWorkshop(root){
       if(!reserved)actions.append(button('예약',()=>play(reserve),!reserve));
       box.append(actions);
     }
-    box.setAttribute('aria-label',card.name+' · '+card.points+'점 · '+label(card.color)+' 보너스 · 비용 '+COLORS.filter(i=>card.cost[i]).map(i=>label(i)+' '+card.cost[i]).join(', '));
+    box.setAttribute('aria-label',nameOf(card)+' · '+card.points+'점 · '+label(card.color)+' 보너스 · 비용 '+COLORS.filter(i=>card.cost[i]).map(i=>label(i)+' '+card.cost[i]).join(', '));
     return box;
   }
   function nobleView(id){
@@ -415,6 +448,7 @@ export function makeGemWorkshop(root){
     return bank;
   }
   function render(){
+    assignArt(state);
     save.write(state.done?null:{state,level,lastComputer});
     const [me,ai]=state.players;
     const moves=state.turn===0&&!state.done?workshopMoves(state):[];

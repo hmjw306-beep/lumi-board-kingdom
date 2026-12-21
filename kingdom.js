@@ -297,7 +297,9 @@ export function toast(text){
   if(!el){el=document.createElement('div');el.id='kingdomToast';el.setAttribute('role','status');document.body.append(el)}
   el.textContent=text;
   el.classList.remove('show');void el.offsetWidth;el.classList.add('show');
-  clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2600);
+  // 알림이 떠 있는 동안 왕국 말풍선("지금 지을 수 있어요!")은 잠시 숨겨서 글자가 겹치지 않게 해요.
+  document.body.classList.add('toasting');
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>{el.classList.remove('show');document.body.classList.remove('toasting')},2600);
 }
 
 // ---------- 루미 꾸미기 ----------

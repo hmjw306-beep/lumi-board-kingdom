@@ -227,7 +227,9 @@ function makeScene(){
      }
    }
    const bridgeEnd=graph.points.kingdom.z;
-   brick(0x6cc7d2,0,.023,bridgeEnd-1.18,4.66,.052,1.98);
+   // 성 앞 연못은 네모 대신 둥근 연못이에요(테두리는 한 톤 진한 물빛).
+   add(new T.CylinderGeometry(1,1,.05,56).scale(2.42,1,1.06),0x4aa8b8,0,.012,bridgeEnd-1.18);
+   add(new T.CylinderGeometry(1,1,.05,56).scale(2.28,1,.96),0x6cc7d2,0,.026,bridgeEnd-1.18);
    for(const s of [-1,1]){
      brick(0x935935,s*.71,.51,bridgeEnd-1.15,.085,.1,2.42);
      for(let i=0;i<4;i++)oval(0xc2f1ea,s*(1.06+.32*(i%3)),.066,bridgeEnd-.49-i*.38,.18,.014,.028);
