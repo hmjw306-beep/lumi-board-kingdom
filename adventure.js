@@ -253,6 +253,7 @@ sheet.querySelector('[data-close]').onclick=()=>sheet.close();
 let pending=null;
 function openNode(game,node,status){
   pending={game,node};
+  Object.assign(sheet.dataset,{voiceGame:game.id,voiceKind:node.kind});
   sheet.querySelector('[data-game]').textContent=game.icon+' '+game.name;
   sheet.querySelector('#nodeTitle').textContent=node.title;
   sheet.querySelector('[data-desc]').textContent=node.desc;

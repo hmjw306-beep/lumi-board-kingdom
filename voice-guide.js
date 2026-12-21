@@ -6,6 +6,16 @@ const byId=id=>document.getElementById(id);
 const heard=new Set(); // 이번 접속에서 이미 자동으로 들려준 화면
 const soundOn=()=>byId('sound')?.checked!==false;
 
+const NODE_LINES={
+  chess:'체스 레벨 도전이야! 컴퓨터를 이기면 별을 받아. 준비되면 도전하기를 눌러!',
+  gomoku:'오목 레벨 도전이야! 컴퓨터를 이기면 별을 받아. 준비되면 도전하기를 눌러!',
+  go:'바둑 레벨 도전이야! 컴퓨터를 이기면 별을 받아. 준비되면 도전하기를 눌러!',
+  janggi:'장기 레벨 도전이야! 컴퓨터를 이기면 별을 받아. 준비되면 도전하기를 눌러!',
+  reversi:'리버시 레벨 도전이야! 컴퓨터를 이기면 별을 받아. 준비되면 도전하기를 눌러!',
+  workshop:'보석 공방 도전이야! 컴퓨터보다 먼저 15점을 모아 봐. 준비되면 도전하기를 눌러!',
+  maze:'보물 미로 도전이야! 적은 걸음으로 보물 상자에 가면 별을 더 받아. 준비되면 도전하기를 눌러!',
+  memory:'짝맞추기 도전이야! 시도를 다 쓰기 전에 모든 짝을 찾아 봐. 준비되면 도전하기를 눌러!',
+};
 const GUIDES={
   kingdom:()=>{
     const ready=document.querySelector('#kingdomView [data-panel=build] .shop-card.ready');
@@ -15,12 +25,14 @@ const GUIDES={
   dress:()=>'루미 꾸미기야! 보석으로 머리 장식과 함께 다닐 친구를 살 수 있어.',
   stickers:()=>'스티커북이야. 물음표는 아직 못 모은 스티커야. 여러 게임을 하면 하나씩 생겨!',
   adventure:()=>'모험 지도야! 위쪽 그림을 눌러 게임을 고르고, 반짝이는 동그라미를 누르면 다음 도전이 시작돼.',
+  // 도전 카드: 단계마다 문장을 읽으면 녹음이 수백 개가 되어서, 게임·종류별 짧은 공통 문장을 읽어요.
   node:()=>{
     const sheet=document.querySelector('dialog.node-sheet');
-    const title=sheet.querySelector('#nodeTitle').textContent.replace(/^Lv\.(\d+)/,'레벨 $1,');
-    const desc=sheet.querySelector('[data-desc]').textContent;
-    const locked=sheet.querySelector('[data-go]').disabled;
-    return title+'. '+desc+(locked?' 앞 단계를 먼저 깨면 열려.':' 준비되면 도전하기를 눌러!');
+    if(sheet.querySelector('[data-go]').disabled)return '이 단계는 아직 잠겨 있어. 앞 단계를 먼저 깨면 열려.';
+    const {voiceGame:game,voiceKind:kind}=sheet.dataset;
+    if(kind==='practice')return '루미와 함께하는 연습이야. 알려 주는 대로 따라 해 봐!';
+    if(kind==='graduation')return '졸업 대국이야. 도움 없이 컴퓨터와 한 판을 끝까지 둬 봐!';
+    return NODE_LINES[game]??'새로운 도전이야! 준비되면 도전하기를 눌러!';
   },
   daily:()=>{
     const d=document.querySelector('dialog.daily-menu');

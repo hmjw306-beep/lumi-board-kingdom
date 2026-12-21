@@ -79,8 +79,8 @@ function optionSelect(label,options){
   wrapper.append(select);
   return {wrapper,select};
 }
-const workshopIntro='보석을 모아 공방 카드를 사 볼까? 카드를 사면 같은 색 보석을 계속 할인받아. 컴퓨터와 겨뤄 명성을 모아 봐!';
-function say(id){speakLumi(id==='reversi'?'해가 먼저 시작해요. 해로 달을, 달로 해를 사이에 가두면 뒤집을 수 있어요.':id==='workshop'?workshopIntro:introductions[id])}
+const workshopIntro='보석을 모아 공방 카드를 사 볼까? 카드를 사면 같은 색 보석을 계속 할인받아. 컴퓨터보다 먼저 15점을 모아 봐!';
+function say(id){speakLumi(id==='reversi'?'해가 먼저 시작해. 해로 달을, 달로 해를 사이에 가두면 뒤집을 수 있어!':id==='workshop'?workshopIntro:introductions[id])}
 async function tapSound(game){
   if(!byId('sound').checked)return;
   await preparePlacementSound();

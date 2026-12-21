@@ -803,7 +803,7 @@ editForm.onsubmit=event=>{
   if(welcome){
     welcome=false;
     profileDialog.close();
-    speakLumi('반가워, '+name+'! 게임에서 보석을 모아 너만의 왕국을 지어 보자.');
+    speakLumi('반가워! 게임에서 보석을 모아 너만의 왕국을 지어 보자.');
     return;
   }
   if(!editing)switchTo(target.id);
