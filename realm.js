@@ -1,4 +1,4 @@
-import {state} from './kingdom.js';
+import {state,levelOf} from './kingdom.js';
 import {nextChallenge} from './adventure.js';
 import {sprite} from './lumi-art.js';
 import * as T from 'three';
@@ -440,13 +440,10 @@ function tick(now){
 }
 function updateProps(){
  const castle=props.get('kingdom');
- const count=state().built.length;
- castle.replaceChildren();
- for(let i=0;i<count;i++){
-   const flag=elm('i','realm-banner',castle);
-   flag.style.left=(9+(i%6)*14)+'%';
-   flag.style.top=(i<6?19:57)+'%';
- }
+ // 홈 화면의 왕국은 실제 성 그림이에요. 성을 키우면 2·3단계 그림으로 바뀌어요.
+ const st=state();
+ castle.dataset.level=Math.max(1,levelOf(st,'castle'));
+ castle.classList.toggle('empty',!st.built.length);
  props.get('daily').classList.toggle('unread',!!document.querySelector('.daily-door.ready'));
  const target=nextChallenge()?.game.id;
  if(camera&&graph?.points[target]){

@@ -56,15 +56,16 @@ html body #lobby #roomEntrance .realm-frame button{min-width:48px!important}
 .realm-frame button[aria-current=true]{z-index:3;filter:drop-shadow(0 0 7px #ffca44)}
 .realm-frame canvas,.realm-prop,.realm-place::after{pointer-events:none}
 .realm-prop{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);width:36px;height:28px}
-.realm-prop.kingdom{width:clamp(46px,13cqw,98px);height:clamp(38px,10cqw,80px);background:#e2ae87;border-radius:9px 9px 4px 4px;border:3px solid #faf0cf;box-shadow:0 4px 0 #698748,0 7px 0 #8a6345}
-.realm-prop.kingdom::before{content:'';position:absolute;inset:-20% -9% 0;background:linear-gradient(#a988cc,#805d9e);clip-path:polygon(0 17%,18% 0,36% 17%,36% 48%,64% 48%,64% 17%,82% 0,100% 17%,100% 39%,0 39%)}
-.realm-banner{position:absolute;width:7%;height:23%;background:#b24551;border-left:2px solid #624230;z-index:1}
-.realm-prop.map::before{content:'➜';position:absolute;inset:0 0 5px;background:#855131;color:#fff4bb;border:2px solid #e5b88b;border-radius:5px;line-height:17px;transform:rotate(var(--arrow,0rad));box-shadow:0 0 6px #ffdb5f}
-.realm-prop.map::after{content:'';position:absolute;bottom:0;left:47%;width:4px;height:12px;background:#704932;z-index:-1}
-.realm-prop.daily{background:#82a5bf;border:2px solid #e0f3fc;border-radius:11px 11px 4px 4px;height:23px}
-.realm-prop.daily.unread::before{content:'';position:absolute;bottom:74%;left:24%;width:50%;height:62%;background:#fff3ce;border:1px solid #ae8060;transform:rotate(-11deg);animation:lamp66 1.7s infinite alternate}
-.realm-prop.daily::after{content:'';position:absolute;right:-4px;bottom:14%;width:10px;height:4px;background:#ad474f}
-.realm-prop.daily.unread::after{transform-origin:left;transform:rotate(-75deg)}
+.realm-prop.kingdom{width:clamp(64px,15cqw,118px);height:clamp(64px,15cqw,118px);margin-bottom:-14%;background:url(town.webp) 100% 100%/400% 300% no-repeat;filter:drop-shadow(0 4px 3px #3a4d2f55)}
+.realm-prop.kingdom[data-level="2"]{background-image:url(town2.webp)}
+.realm-prop.kingdom[data-level="3"]{background-image:url(town3.webp)}
+.realm-prop.kingdom.empty{filter:saturate(.55) brightness(1.05) drop-shadow(0 4px 3px #3a4d2f55)}
+.realm-prop.map{width:clamp(50px,11cqw,86px);height:clamp(45px,10cqw,78px);margin-bottom:-6%;background:url(realm-map.webp) center/contain no-repeat;filter:drop-shadow(0 3px 2px #3a4d2f55)}
+.realm-prop.map::before{content:'➜';position:absolute;right:-10%;top:-12%;width:clamp(18px,3.6cqw,26px);aspect-ratio:1;display:grid;place-items:center;font-size:clamp(11px,2.2cqw,15px);font-weight:800;background:#855131;color:#fff4bb;border:2px solid #f3d7a6;border-radius:50%;transform:rotate(var(--arrow,0rad));box-shadow:0 0 6px #ffdb5f}
+.realm-prop.daily{width:clamp(48px,9cqw,70px);height:clamp(48px,9cqw,70px);margin-bottom:-4%;background:url(chess-side-pieces.webp) 40% 100%/600% 200% no-repeat;filter:drop-shadow(0 3px 2px #3a4d2f55)}
+.realm-prop.daily.unread{filter:drop-shadow(0 0 7px #ffe36b) drop-shadow(0 3px 2px #3a4d2f55)}
+.realm-prop.daily.unread::before{content:'✦';position:absolute;right:-6%;top:-8%;font-size:clamp(14px,3cqw,22px);color:#ffcf33;text-shadow:0 0 6px #fff3a0,0 1px 0 #9a6a16;animation:daily-twinkle 1.4s ease-in-out infinite alternate}
+@keyframes daily-twinkle{from{transform:scale(.8) rotate(-10deg);opacity:.75}to{transform:scale(1.15) rotate(10deg);opacity:1}}
 @media(prefers-reduced-motion:reduce){.realm-prop.daily.unread::before{animation:none}}
 .realm-frame button::before{top:auto;height:max(48px,calc(100% + 11cqw))}
 .realm-frame:not(.tall) button::before{height:max(48px,calc(100% + 6cqw))}
