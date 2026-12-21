@@ -317,12 +317,46 @@ function dressLumi(img){
   }
   return wrap;
 }
+// 꾸미기 화면에서 아직 안 산 장식을 잠깐 입어 볼 때 쓰는 값이에요. (저장하지 않아요)
+let trying={};
 function refreshLumi(){
   const st=state();
   for(const wrap of document.querySelectorAll('.lumi-wear')){
-    wrap.querySelector('.wear-hat').innerHTML=st.hat?art(st.hat)||ITEMS[st.hat].icon:'';
-    wrap.querySelector('.wear-pet').innerHTML=st.pet?art(st.pet)||ITEMS[st.pet].icon:'';
+    const stage=!!wrap.closest('.dress-stage');
+    for(const slot of ['hat','pet']){
+      const id=stage&&slot in trying?trying[slot]:st[slot];
+      const el=wrap.querySelector('.wear-'+slot);
+      el.innerHTML=id&&ITEMS[id]?art(id)||ITEMS[id].icon:'';
+      if(id)wrap.dataset[slot]=id;else delete wrap.dataset[slot];
+    }
   }
+  renderStageNote(st);
+}
+function renderStageNote(st=state()){
+  const note=view?.querySelector('.dress-note');
+  if(!note)return;
+  const keys=Object.keys(trying).filter(k=>trying[k]!==st[k]);
+  note.replaceChildren();
+  if(keys.length){
+    const t=document.createElement('p');t.className='dress-trying';
+    t.textContent='👀 미리 입어 보는 중';
+    const back=document.createElement('button');back.type='button';back.className='dress-reset';back.textContent='원래대로';
+    back.onclick=()=>{trying={};refreshLumi();renderKingdom()};
+    note.append(t,back);
+  }else{
+    const worn=[st.hat,st.pet].filter(Boolean).map(id=>ITEMS[id]?.name).filter(Boolean);
+    const t=document.createElement('p');
+    t.textContent=worn.length?'지금 착용 중: '+worn.join(', '):'그림을 눌러서 미리 입어 봐!';
+    note.append(t);
+  }
+}
+function tryOn(slot,id){
+  const st=state();
+  const cur=slot in trying?trying[slot]:st[slot];
+  trying[slot]=cur===id?st[slot]:id;
+  if(trying[slot]===st[slot])delete trying[slot];
+  refreshLumi();
+  renderKingdom();
 }
 for(const img of document.querySelectorAll('.room-entrance img, .lobby-lumi img'))dressLumi(img);
 
@@ -386,7 +420,7 @@ view.innerHTML=`
   </div>
   <div class="kingdom-panel" data-panel="build"></div>
   <div class="kingdom-panel" data-panel="dress" hidden>
-    <div class="dress-stage"><img src="lumi-guide.webp" alt="꾸민 루미" class="dress-lumi"></div>
+    <div class="dress-stage"><div class="dress-floor"><img src="lumi-guide.webp" alt="꾸민 루미" class="dress-lumi"></div><div class="dress-note" aria-live="polite"></div></div>
     <div class="dress-shop"><h3>머리 장식</h3><div class="shop-grid" data-slot="hat"></div><h3>함께 다니는 친구</h3><div class="shop-grid" data-slot="pet"></div></div>
   </div>
   <div class="kingdom-panel" data-panel="stickers" hidden>
@@ -542,12 +576,31 @@ function renderKingdom(){
   renderStickers(st);
   for(const [slot,list] of [['hat',HATS],['pet',PETS]]){
     view.querySelector(`[data-slot=${slot}]`).replaceChildren(...list.map(item=>{
-      if(st[slot]===item.id)return card(item,'owned worn',()=>wear(slot,null),'벗기');
-      if(st.owned.includes(item.id))return card(item,'owned',()=>wear(slot,item.id),'착용하기');
-      if(st.gems>=item.cost)return card(item,'ready',()=>buyItem(slot,item),'사기 💎'+item.cost);
-      return card(item,'locked',null,'💎'+item.cost);
+      let c;
+      if(st[slot]===item.id)c=card(item,'owned worn',()=>wear(slot,null),'벗기');
+      else if(st.owned.includes(item.id))c=card(item,'owned',()=>wear(slot,item.id),'착용하기');
+      else if(st.gems>=item.cost)c=card(item,'ready',()=>buyItem(slot,item),'사기 💎'+item.cost);
+      else{
+        c=card(item,'locked',null,'💎'+item.cost);
+        const need=document.createElement('small');need.className='need-gems';need.textContent='보석 '+(item.cost-st.gems)+'개 더';
+        c.querySelector('strong').after(need);
+      }
+      if(st[slot]===item.id){
+        const badge=document.createElement('em');badge.className='worn-badge';badge.textContent='착용 중';c.prepend(badge);
+      }
+      // 그림을 누르면 루미에게 잠깐 입혀 봐요. 안 산 장식도 미리 볼 수 있어요.
+      const icon=c.querySelector('.shop-icon');
+      const tryBtn=document.createElement('button');tryBtn.type='button';tryBtn.className='try-on';
+      tryBtn.setAttribute('aria-label',item.name+' 미리 입어 보기');
+      const showing=(slot in trying?trying[slot]:st[slot])===item.id;
+      if(showing)c.classList.add('showing');
+      tryBtn.setAttribute('aria-pressed',String(showing));
+      icon.replaceWith(tryBtn);tryBtn.append(icon);
+      tryBtn.onclick=()=>tryOn(slot,item.id);
+      return c;
     }));
   }
+  renderStageNote(st);
 }
 
 function renderWeekly(st){
@@ -632,7 +685,7 @@ function upgradeIt(b){
 function buyItem(slot,item){
   const st=state();
   if(st.owned.includes(item.id)||st.gems<item.cost)return;
-  st.gems-=item.cost;st.owned.push(item.id);st[slot]=item.id;
+  st.gems-=item.cost;st.owned.push(item.id);st[slot]=item.id;delete trying[slot];
   const stickers=collectStickers(st);
   saveState(st);
   if(stickers.length)setTimeout(()=>announceStickers(stickers),1200);
@@ -671,6 +724,7 @@ function holdFestival(){
 function wear(slot,id){
   const st=state();
   st[slot]=id;
+  delete trying[slot];
   saveState(st);
 }
 
@@ -692,6 +746,7 @@ export function openKingdom(tab){
   view.querySelector('[data-kingdom-back]').focus({preventScroll:true});
 }
 export function closeKingdom(){
+  trying={};
   showingNew.clear();
   if(view.hidden)return;
   view.hidden=true;

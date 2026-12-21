@@ -188,3 +188,49 @@ html body dialog.daily-menu[open] .daily-more{margin-top:8px;min-height:44px;pad
 /* 내 왕국: 알림과 말풍선이 겹치지 않게, 건물을 지은 뒤 왕국 그림 위쪽이 머리띠에 가리지 않게 */
 body.toasting #kingdomView .scene-empty{opacity:0;transition:opacity .2s}
 #kingdomView .kingdom-scene{scroll-margin-top:84px}
+
+/* ---------- 루미 꾸미기 v89: 장식마다 제자리, 미리 입어 보기, 무대 ---------- */
+.lumi-wear .wear-hat{left:var(--hx,57%);top:var(--hy,-6%);width:var(--hw,27%);transform:translateX(-50%) rotate(var(--hr,12deg));filter:drop-shadow(0 2px 2px #3b2a1e55)}
+.lumi-wear[data-hat=flower]{--hx:30%;--hy:12%;--hw:19%;--hr:-14deg}
+.lumi-wear[data-hat=ribbon]{--hx:33%;--hy:4%;--hw:24%;--hr:-20deg}
+.lumi-wear[data-hat=star]{--hx:31%;--hy:7%;--hw:20%;--hr:-12deg}
+.lumi-wear[data-hat=tophat]{--hx:45%;--hy:-11%;--hw:33%;--hr:-8deg}
+.lumi-wear[data-hat=crown]{--hx:46%;--hy:-1%;--hw:28%;--hr:-6deg}
+.lumi-wear .wear-pet{right:var(--pr,-16%);bottom:var(--pb,-2%);width:var(--pw,36%);filter:drop-shadow(0 4px 3px #3b2a1e44)}
+.lumi-wear[data-pet]{--pr:-20%;--pb:0%;--pw:42%}
+.lumi-wear[data-pet=unicorn],.lumi-wear[data-pet=babydragon]{--pw:46%}
+.lumi-wear[data-pet=chick]{--pw:36%}
+
+#kingdomView .kingdom-panel[data-panel=dress]:not([hidden]){grid-template-columns:minmax(200px,300px) 1fr}
+html body #kingdomView .dress-stage{display:grid;gap:10px;padding:14px 14px 12px;place-items:stretch;
+  background:linear-gradient(#cfe9fb 0 58%,#a9d98a 58% 100%);border:2px solid #b9c8e2;border-radius:22px;box-shadow:inset 0 -6px 0 #8cc46d55}
+#kingdomView .dress-floor{display:grid;place-items:end center;padding:8px 22% 4px 6%;min-height:220px;
+  background:radial-gradient(ellipse 42% 9% at 46% 94%,#6fae5288,transparent 70%)}
+#kingdomView .dress-stage .lumi-wear{max-width:220px;width:100%}
+#kingdomView .dress-note{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:6px 8px;border-radius:14px;background:#ffffffd9;text-align:center}
+#kingdomView .dress-note p{margin:0;font-size:14px;font-weight:800;color:#354760}
+#kingdomView .dress-note .dress-trying{color:#7a4fb0}
+#kingdomView .dress-reset{min-height:34px;padding:4px 12px;font-size:13px;font-weight:800}
+#kingdomView [data-panel=dress] .shop-card{position:relative}
+#kingdomView [data-panel=dress] .shop-grid{grid-template-columns:repeat(auto-fill,minmax(128px,1fr))}
+html body #kingdomView button.try-on{display:grid;place-items:center;width:100%;min-height:76px;margin:0;padding:4px;border:0!important;border-radius:12px;background:transparent!important;box-shadow:none!important;color:inherit!important;cursor:pointer;transform:none}
+#kingdomView .try-on:focus-visible{outline:3px solid #7a4fb0;outline-offset:2px}
+html body #kingdomView button.try-on:hover{background:#eef2fb!important}
+html body #kingdomView button.try-on[aria-pressed=true]{background:#efe6fb!important}
+html body #kingdomView [data-panel=dress] .shop-card.showing{border-color:#a57be0;box-shadow:0 0 0 2px #a57be055}
+#kingdomView [data-panel=dress] .shop-card.locked{opacity:1}
+#kingdomView [data-panel=dress] .shop-card.locked .shop-icon{opacity:.75}
+#kingdomView .need-gems{margin-top:-4px;font-size:12px;font-weight:700;color:#8a6a2f}
+html body #kingdomView [data-panel=dress] .shop-card.worn{border:2px solid #5fbf8f;background:#effaf3;box-shadow:0 0 0 3px #5fbf8f33}
+#kingdomView .worn-badge{position:absolute;top:6px;left:6px;padding:2px 8px;border-radius:99px;background:#3e9e6f;color:#fff;font-style:normal;font-size:12px;font-weight:800}
+@media(max-width:600px){
+  #kingdomView .kingdom-panel[data-panel=dress]:not([hidden]){grid-template-columns:1fr}
+  html body #kingdomView .dress-stage{position:sticky;top:8px;z-index:3;grid-template-columns:1fr auto;align-items:center;gap:6px;padding:8px 10px;box-shadow:0 6px 14px #34435d26}
+  #kingdomView .dress-floor{min-height:0;padding:2px 26% 0 4%}
+  #kingdomView .dress-stage .lumi-wear{max-width:104px}
+  #kingdomView .dress-note{flex-direction:column;min-height:0;max-width:130px;padding:6px}
+  #kingdomView .dress-note p{font-size:12px}
+  #kingdomView [data-panel=dress] .shop-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  html body #kingdomView button.try-on{min-height:54px}
+  #kingdomView .worn-badge{top:3px;left:3px;padding:1px 6px;font-size:11px}
+}
