@@ -22,6 +22,12 @@ export const names=[
   ['산호 목걸이','정원의 팔찌','호수의 왕관','해바라기 장식','벽난로 등불','잎사귀 왕홀','달빛 상자','황금 나침반'],
   ['여명의 왕관','숲의 보물함','하늘빛 왕홀','한낮의 등불','장미의 왕홀','봄의 관','바다의 등불','왕실의 해시계'],
 ];
+// 새 카드 그림(jewels2.webp) 24장 이름이에요. 기존 names는 보물 짝맞추기 이름에도 쓰여서 그대로 둡니다.
+export const moreNames=[
+  ['눈꽃 머리핀','사파이어 물고기 브로치','네잎클로버 반지','체리 귀걸이','검은 고양이 펜던트','조개 진주함','무지개 구슬 팔찌','별사탕 열쇠고리'],
+  ['파도 목걸이','나뭇잎 화관','하트 오르골','밤하늘 손거울','수정 깃펜','새장 펜던트','별자리 망원경','꽃 찻잔'],
+  ['얼음 결정 왕관','사파이어 지구본','숲의 하프','불꽃 성배','별밤 시계','용의 보석 알','미니 보석 왕좌','왕실 보물 지도'],
+];
 const NOBLE_NAMES=['새벽 공작','호수 백작','장미 부인','별빛 기사','바람 남작','등불 후작','은방울 공주','숲의 왕자','종탑 영주','바다 여왕'];
 const levelNames=['입문','기본','도전'];
 const label=i=>GEMS[i].name;
@@ -30,8 +36,8 @@ const total=list=>list.reduce((a,b)=>a+b,0);
 const CARDS=(()=>{
   const seen=[[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0]];
   return CARD_DATA.map(([tier,points,color,...cost],id)=>{
-    const art=tier*8+(color+5*seen[tier][color]++)%8;
-    return {id,tier,points,color,cost,art,name:names[tier][art%8]};
+    const art=tier*16+(color+5*seen[tier][color]++)%16, slot=art%16;
+    return {id,tier,points,color,cost,art,name:slot<8?names[tier][slot]:moreNames[tier][slot-8]};
   });
 })();
 const NOBLES=NOBLE_DATA.map((need,id)=>({id,need,points:NOBLE_POINTS,name:NOBLE_NAMES[id]}));
@@ -224,7 +230,9 @@ function gemRow(counts,{skipZero=false,colors=[0,1,2,3,4,5]}={}){
   if(!row.childNodes.length)row.append(make('span','없음'));
   return row;
 }
-const artPosition=art=>(art%6*20)+'% '+(Math.floor(art/6)*100/3)+'%';
+// 단계마다 그림 16종: 앞 8종은 jewels.webp, 뒤 8종은 jewels2.webp의 같은 자리예요.
+const artCell=art=>Math.floor(art/16)*8+art%8;
+const artPosition=art=>(artCell(art)%6*20)+'% '+(Math.floor(artCell(art)/6)*100/3)+'%';
 function describe(last,state){
   if(!last)return '';
   const {move}=last;
@@ -321,7 +329,7 @@ export function makeGemWorkshop(root){
     const buy=moves.find(m=>m.kind==='buy'&&m.id===id);
     const reserve=moves.find(m=>m.kind==='reserve'&&m.id===id);
     box.classList.toggle('affordable',Boolean(buy));
-    const art=make('div','','jewel-art sp-art');
+    const art=make('div','','jewel-art sp-art'+(card.art%16>=8?' art2':''));
     art.style.backgroundPosition=artPosition(card.art);
     const top=make('div','','sp-card-top');
     top.append(make('strong',card.points?String(card.points):''),coin(card.color,'+1'));

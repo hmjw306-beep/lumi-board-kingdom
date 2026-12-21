@@ -428,9 +428,10 @@ function renderStickers(st){
   }));
 }
 
-function card({id,icon,name,cost},status,action,label){
+function card({id,icon,name,cost,level},status,action,label){
   const c=document.createElement('div');
   c.className='shop-card '+status;
+  if(level>1)c.dataset.level=level;
   const i=document.createElement('span');i.className='shop-icon';i.innerHTML=art(id)||icon;i.setAttribute('aria-hidden','true');
   const n=document.createElement('strong');n.textContent=name;
   c.append(i,n);
@@ -511,7 +512,7 @@ function renderKingdom(){
   build.replaceChildren(...[...BUILDINGS].sort((a,b)=>order(a)-order(b)||a.cost-b.cost).map(b=>{
     if(st.built.includes(b.id)){
       const level=levelOf(st,b.id);
-      const named={...b,name:b.name+' · '+level+'단계'};
+      const named={...b,level,name:b.name+' · '+level+'단계'};
       if(level>=MAX_LEVEL)return card(named,'owned',null,'최고 단계 ✓');
       const cost=upgradeCost(b,level);
       return card({...named,cost},st.gems>=cost?'ready upgrade':'locked upgrade',st.gems>=cost?()=>upgradeIt(b):null,(st.gems>=cost?'키우기 💎':'💎')+cost);

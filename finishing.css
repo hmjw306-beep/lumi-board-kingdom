@@ -152,3 +152,8 @@ html body #adventureView .adventure-games button[aria-selected=true] :is(strong,
  box-shadow:0 0 0 2px #a56730,0 4px 9px #60361666;
 }
 #activityView .maze-pin.junction.maze-pin-active[data-mark=key]::before{filter:brightness(.45)}
+
+/* 새 공방 카드 그림과 건물 2·3단계 그림 */
+html body #activityView[data-game=workshop] .jewel-art.sp-art.art2{background-image:url(jewels2.webp)}
+#kingdomView .plot.built.lv2 .town-piece,#kingdomView .shop-card[data-level="2"] .town-piece{background-image:url(town2.webp)}
+#kingdomView .plot.built.lv3 .town-piece,#kingdomView .shop-card[data-level="3"] .town-piece{background-image:url(town3.webp)}
