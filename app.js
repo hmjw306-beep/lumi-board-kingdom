@@ -13,8 +13,10 @@ import {chessExercise, checkExercises} from './chess-practice.js';
 import {computerChessMove, cancelChessOpponent} from './chess-opponent.js';
 import {lumiSamples, speakLumi, stopLumi, praiseThenAdvance} from './lumi.js';
 import {openSchool} from './school.js';
+import {sculpt} from './clay-pieces.js';
+import {boardView,rememberView} from './board-views.js';
 import {createStoneBoard} from './stones.js';
-import {createJanggiBoard} from './janggi.js';
+import {createJanggiBoard,janggiLead} from './janggi.js';
 import {districtHit, preparePlacementSound, playPlacementSound, previewPlacementSounds, stopPlacementPreview} from './sound.js';
 import * as T from 'three';
 import {Chess} from './vendor/chess.js';
@@ -72,6 +74,11 @@ const viewpoints={front:[0,11.8,16.2],angle:[2.7,17,10],top:[0,18,.01],player:[-
 let scenery,gardenView;
 let selectedView='front';
 const camera=new T.PerspectiveCamera(37,1,.1,100);
+// 위에서 볼 때는 말을 낮게 눌러서 표시가 칸 가운데에 또렷하게 와요.
+function squash(piece,top){
+  const body=piece.getObjectByName('body');
+  if(body?.userData.tall)body.scale.y=body.userData.tall*(top?.3:1);
+}
 function aimBoard(){
   scenery?.hide();
   const studio=$("gameView").classList.contains("clay-chess");
@@ -81,6 +88,7 @@ function aimBoard(){
     for(const piece of pieces.values()){
       const sign=piece.getObjectByName('overhead');
       if(sign)sign.visible=studio&&top;
+      squash(piece,studio&&top);
     }
     const layout=frameTable(camera,view,studio,top,selectedView==='player');
     if(layout&&renderer){scenery??=landscape(scene,contactTexture);scenery.layout(...layout)}
@@ -195,24 +203,29 @@ function overheadSign(type,color){
   if(!signMaterials.has(id)){
     const c=document.createElement('canvas');c.width=c.height=128;
     const ctx=c.getContext('2d');
-    ctx.fillStyle=color==='w'?'#eddcc1':'#40516c';
-    ctx.beginPath();ctx.arc(64,64,62,0,Math.PI*2);ctx.fill();
-    drawChessSign(ctx,type,color==='w',64,64,120);
+    // 흰 말은 크림색 바탕에 갈색 그림, 검은 말은 남색 바탕에 금빛 그림
+    const [ground,line]=color==='w'?['#fff4df','#8a5524']:['#2c3f63','#f3cf86'];
+    drawChessSign(ctx,type,color==='w',64,64,104);
+    ctx.globalCompositeOperation='source-in';ctx.fillStyle=line;ctx.fillRect(0,0,128,128);
+    ctx.globalCompositeOperation='destination-over';
+    ctx.fillStyle=ground;ctx.beginPath();ctx.arc(64,64,60,0,Math.PI*2);ctx.fill();
+    ctx.globalCompositeOperation='source-over';ctx.strokeStyle=line;ctx.lineWidth=3;ctx.beginPath();ctx.arc(64,64,59,0,Math.PI*2);ctx.stroke();
     const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
     signMaterials.set(id,new T.MeshBasicMaterial({map,transparent:true,toneMapped:false}));
   }
-  const sign=new T.Mesh(new T.PlaneGeometry(.56,.56),signMaterials.get(id));
-  sign.name='overhead';sign.position.y=1.94;sign.rotation.x=-Math.PI/2;
+  const sign=new T.Mesh(new T.PlaneGeometry(.7,.7),signMaterials.get(id));
+  sign.name='overhead';sign.position.y=.62;sign.rotation.x=-Math.PI/2;
   sign.visible=selectedView==='top';
   return sign;
 }
 function piece(type,color){
-  const source=models?.getObjectByName(type);
+  const source=models&&(type==='p'||type==='b'?sculpt(type):models.getObjectByName(type));
   if(!source)return fallbackPiece(type,color);
   const g=new T.Group();
   const body=source.clone();
   body.name='body';
   body.scale.y*=type==='p'?.86:.76;
+  body.userData.tall=body.scale.y;
   g.add(body);
   g.traverse(child=>{
     if(!child.isMesh)return;
@@ -225,6 +238,7 @@ function piece(type,color){
   const sign=overheadSign(type,color);
   sign.rotation.z=-g.rotation.y;
   g.add(sign);
+  squash(g,selectedView==='top');
   const foot=new T.Mesh(footGeometry,chessContact);
   foot.userData.sharedModel=true;
   foot.position.set(-.045,0,.055);foot.name='contact';foot.rotation.x=-Math.PI/2;
@@ -413,6 +427,7 @@ function chessOutcome(){
   return result?resultHeading(result.winner)+' · '+result.reason:'';
 }
 function status(){
+  $('matchScore').hidden=true;
   view.classList.toggle('played',game.history().length>0);
   if(!game.isCheckmate())view.classList.remove('won');
   storeSession();
@@ -590,6 +605,7 @@ for(const id of ['angle','top','player','flatToggle']){
     const choice=id==='flatToggle'?'flat':id;
     if(inGarden())gardenView?.choose(choice);
     else chooseBoardView(choice);
+    rememberView(inGarden()?'reversi':mode,choice==='player'?'angle':choice);
     syncViewChoices();
     viewPicker.close();
   };
@@ -651,6 +667,7 @@ function watchMotion(now){
   previousMotionTime=now;
 }
 function wakeBoard(){redrawUntil=performance.now()+560}
+document.addEventListener('floor:ready',wakeBoard);
 for(const action of ['click','pointerdown','pointerup','pointermove','pointerleave','change'])document.addEventListener(action,wakeBoard,true);
 new ResizeObserver(wakeBoard).observe(view);
 function loop(now){requestAnimationFrame(loop);watchMotion(now);updateChessMotion(now);updateAlternativeLanding(now);document.getElementById("boardLesson").hidden=!practiceMode;practiceGuide.update(now,practiceMode===mode?guideTarget:null,camera,document.documentElement.classList.contains("lumi-speaking"),chessCheckStep!==3);landingAccent.update(now);effects3d.tick(now);if($('gameView').hidden)return;if(flatMode)drawFlatBoard(now);else{try{
@@ -678,12 +695,16 @@ const gameCopy = {
   janggi: ['기와골 한옥 마을','장기 기물을 옮겨 보세요','초가 먼저예요. 말을 고르면 갈 수 있는 점이 보여요.'],
 };
 let alternativeLanding;
+const janggiNote='외통으로도 이겨요. 장군 없이 둘 수가 없거나 같은 배치와 차례가 세 번 나오면 무승부예요. 빅장과 한 수 쉼은 적용하지 않아요.';
+// 낮은 단계는 작은 판에서 시작해요. 대국 설정에서 다른 크기를 고를 수 있어요.
+const goSizeFor=level=>!level?19:level<=3?9:level<=6?13:19;
+let goSizeChosen=false;
 function useGoBoard(n){
   stopBoardSearch();
   alternatives.go.root.visible=false;
   alternatives.go=goBoards[n];
   alternatives.go.root.visible=mode==='go';
-  gameCopy.go[0]='대숲 연못 · '+n+'줄'+(n<19?' 연습':'');
+  gameCopy.go[0]='대숲 연못 · '+n+'줄'+'';
   if(mode==='go')title.textContent=gameCopy.go[0];
 }
 function district(name){
@@ -723,6 +744,14 @@ function refreshAlternative(message){
   }
   const sides=mode==='janggi'?['초','한']:['흑','백'];
   $('turn').textContent=board.winner===3?'무승부':board.winner?sides[board.winner-1]+' 승리':board.scoring?'계가 중':sides[board.turn-1]+'의 차례';
+  // 장기 1~6단계: 말 점수를 보여 줘서 얼마나 앞서는지 알 수 있어요.
+  if(mode==='janggi')board.mercy=practiceMode?0:janggiLead(boardLevels.janggi);
+  const scoring=mode==='janggi'&&board.mercy&&!board.winner;
+  $('matchScore').hidden=!scoring;
+  if(scoring){
+    const [mine,theirs]=board.points;
+    $('matchScore').replaceChildren(...[['나 '+mine+' : 컴퓨터 '+theirs,'b'],[board.mercy+'점 앞서면 이겨요','small']].map(([text,tag])=>Object.assign(document.createElement(tag),{textContent:text})));
+  }
   $('moveInfo').textContent=message;
 }
 function resultHeading(winner){
@@ -921,7 +950,7 @@ for(const tab of tabs)tab.onclick=()=>{
   $('reset').textContent='처음 배치';
   $('chessViews').hidden=true;
   $('viewPickerOpen').hidden=false;
-  chooseBoardView(chess?'front':'top');
+  chooseBoardView(boardView(mode));
   if(chess){
     document.getElementById('passGo').hidden=true;
     document.getElementById('scoreGo').hidden=true;
@@ -1332,7 +1361,7 @@ boardOpponent.onchange=()=>{
   if(mode==='chess')return;
   if(busy||training||savedBoardPractice){boardOpponent.value=String(boardLevels[mode]);return}
   boardLevels[mode]=Number(boardOpponent.value);
-  if(mode==='go'&&(!boardLevels.go||boardLevels.go>3))useGoBoard(19);
+  if(mode==='go'&&!goSizeChosen)useGoBoard(goSizeFor(boardLevels.go));
   document.getElementById('reset').click();
 };
 function stopBoardSearch(){
@@ -1356,12 +1385,12 @@ function scheduleBoardOpponent(){
 const profile=document.getElementById('profile');
 let profileId='1';
 let restoringSession=false;
-const allBoards={...Object.fromEntries(Object.entries(gomokuBoards).map(([size,board])=>['gomoku'+size,board])),go:alternatives.go,janggi:alternatives.janggi};
+const allBoards={...Object.fromEntries(Object.entries(gomokuBoards).map(([size,board])=>['gomoku'+size,board])),go:goBoards[19],go13:goBoards[13],go9:goBoards[9],janggi:alternatives.janggi};
 function storeSession(){
   if(restoringSession||practiceMode||savedChessExercise||savedBoardPractice||training)return;
   try{
     const snapshots=Object.fromEntries(Object.entries(allBoards).map(([key,board])=>[key,board.snapshot()]));
-    const data={pgn:game.pgn(),claimed:chessDrawClaimed,snapshots,levels:boardLevels,chessLevel,size:document.getElementById('gomokuSize').value};
+    const data={pgn:game.pgn(),claimed:chessDrawClaimed,snapshots,levels:boardLevels,chessLevel,size:document.getElementById('gomokuSize').value,goSize:alternatives.go.size};
     localStorage.setItem('ck-session-'+profileId,JSON.stringify(data));
   }catch{}
 }
@@ -1380,6 +1409,7 @@ function restoreSession(){
     for(const key of Object.keys(boardLevels))boardLevels[key]=saved.levels?.[key]??0;
     chessLevel=saved.chessLevel??0;
     opponent.value=String(chessLevel);
+    useGoBoard(goBoards[saved.goSize]?saved.goSize:19);
     const size=saved.size??'9';
     document.getElementById('gomokuSize').value=size;
     hideVictory();
@@ -1442,7 +1472,7 @@ function startTrainingMatch(kind){
   restoreBoardPractice();
   storeSession();
   const priorHelp=document.getElementById('assistLevel').value==='on';
-  if(mode==="go")useGoBoard(19);
+  if(mode==="go")useGoBoard(9);
   training={kind,moves:0,finished:false,priorHelp};
   rewardedBoards.delete(rewardKey());
   freshFlags();
@@ -1674,15 +1704,18 @@ $('matchStart').onclick=()=>{
   $('matchRuleNote').hidden=mode!=='gomoku'&&mode!=='janggi';
   $('matchRuleNote').textContent=mode==='gomoku'
     ?'다섯 돌 이상을 이으면 이겨요. 장목도 이기며, 금수는 적용하지 않아요.'
-    :mode==='janggi'?'외통으로 이겨요. 장군 없이 둘 수가 없거나 같은 배치와 차례가 세 번 나오면 무승부예요. 빅장과 한 수 쉼은 적용하지 않아요.':'';
+    :'';
   $('matchResetNote').textContent=practiceMode||training
     ? '연습을 마치고 새 대국을 시작해요.'
     : '시작하면 현재 판은 처음 배치로 돌아가요.';
-  $('matchSize').value=mode==='go'?String(alternatives.go.size):'19';
   matchChoice.onchange=()=>{
     const level=Number(matchChoice.querySelector('input:checked')?.value);
-    $('matchSizeBox').hidden=mode!=='go'||!(level>=1&&level<=3);
-    if($('matchSizeBox').hidden)$('matchSize').value='19';
+    $('matchSizeBox').hidden=mode!=='go';
+    $('matchSize').value=String(goSizeFor(level));
+    if(mode==='janggi'){
+      const lead=janggiLead(level);
+      $('matchRuleNote').textContent=(lead?'말 점수가 컴퓨터보다 '+lead+'점 앞서면 바로 이겨요. 차 13, 포 7, 마 5, 상과 사 3, 졸 2점이에요. ':'')+janggiNote;
+    }
   };
   matchChoice.onchange();
   matchSetup.showModal();
@@ -1703,12 +1736,13 @@ matchSetup.querySelector('form').onsubmit=event=>{
   stopLumi();
   if(mode==='gomoku'&&$('gomokuSize').value!==String(alternatives.gomoku.size))$('gomokuSize').dispatchEvent(new Event('change'));
   const control=currentOpponentControl();
-  if(mode==='go')useGoBoard(+level>=1&&+level<=3?Number($('matchSize').value):19);
+  if(mode==='go'){useGoBoard(Number($('matchSize').value));goSizeChosen=true}
   if(control.value===level)$('reset').click();
   else {
     control.value=level;
     control.dispatchEvent(new Event('change'));
   }
+  goSizeChosen=false;
   storeSession();
   matchSetup.close();
 };
@@ -1794,7 +1828,7 @@ document.addEventListener('adventure:start',({detail:{game,kind,level}})=>{
   if(busy)return;
   hideVictory();
   Array.from(tabs).find(tab=>tab.dataset.game===game)?.click();
-  if(mode==='go'){useGoBoard(19);$('studySize').value='19'}
+  if(mode==='go'){useGoBoard(goSizeFor(kind?.startsWith('practice')||kind==='graduation'?0:level));$('studySize').value='19'}
   updateLobby();
   showBoard();
   if(kind==='practice'){trialStart.onclick();return}

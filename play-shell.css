@@ -1,0 +1,359 @@
+/* v104: 게임 화면 꽉 채우기 + 메뉴 서랍 */
+html body :is(#gameView,#activityView) .play-menu{background:#65518b!important;color:#fff!important;border-color:#8d78b8!important}
+html body dialog.play-drawer[open]{display:flex;flex-direction:column;gap:12px;position:fixed;inset:0 0 0 auto;box-sizing:border-box;width:min(380px,88vw)!important;max-width:none!important;height:100dvh!important;max-height:none!important;margin:0!important;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) 16px!important;overflow-y:auto;border:0!important;border-radius:24px 0 0 24px!important;background:#f3f6fc!important;color:#29384d;box-shadow:-12px 0 34px #22304c4d;animation:playIn .2s ease-out}
+html body dialog.play-drawer::backdrop{background:#22304c80;backdrop-filter:none}
+@keyframes playIn{from{transform:translateX(40px);opacity:0}}
+@media(prefers-reduced-motion:reduce){html body dialog.play-drawer[open]{animation:none}}
+.play-nav{display:grid;gap:10px;flex:none}
+.play-nav-head{display:flex;align-items:center;justify-content:space-between;flex:none}
+.play-nav-head h2{margin:0!important;font-size:23px!important;color:#29384d!important}
+html body dialog.play-drawer button{box-sizing:border-box;border:2px solid #fff!important;border-radius:16px!important;background:#fff!important;color:#29384d!important;box-shadow:0 3px 0 #b9c5dc!important}
+html body dialog.play-drawer .play-nav button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;width:100%;min-height:60px;padding:8px 18px;font-size:18px!important;text-align:left}
+html body dialog.play-drawer .play-nav button.main{background:#65518b!important;color:#fff!important;border-color:#8d78b8!important}
+.play-nav button strong{font-weight:800;color:inherit!important}
+.play-nav button small{font-size:14px!important;color:#5d6a80!important;font-weight:600}
+html body dialog.play-drawer .play-close{width:auto;min-height:46px;padding:4px 16px;font-weight:700;font-size:16px!important}
+.play-drawer .sp-rules{padding:12px 16px;border-radius:16px;background:#fff;font-size:16px;line-height:1.55}
+.play-drawer .sp-rules summary{min-height:36px;font-weight:800;cursor:pointer}
+.play-drawer .sp-rules ul{margin:6px 0;padding-left:20px;font-size:15px}
+
+body.in-game{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body.in-game :is(input,textarea){-webkit-user-select:text;user-select:text}
+
+/* ---------- 패드·컴퓨터 ---------- */
+body.play{overflow:hidden!important}
+body.play .kingdom-header{display:none!important}
+body.play :is(#gameView>aside,#activityContent>.activity-intro,#activityContent>.reversi-guide){display:none!important}
+html body.play :is(#gameView,#activityView):not([hidden]){position:fixed!important;inset:0;display:block!important;width:auto!important;max-width:none!important;height:100dvh!important;min-height:0!important;margin:0!important;padding:0!important;overflow:hidden;background:#dfe7f3}
+html body.play #activityView>.room-heading{display:none!important}
+html body.play #activityContent{display:block!important;height:100%!important;margin:0!important;padding:0!important;max-width:none!important}
+html body.play :is(#gameView>.stage,#activityContent>.activity-body){display:grid!important;width:100%!important;max-width:none!important;height:100%!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;gap:0!important;overflow:hidden!important;align-items:stretch!important;justify-items:stretch!important;align-content:stretch!important;max-height:none!important}
+html body.play :is(#gameView,#activityView) .stage-top{grid-area:top;position:static!important;display:flex!important;align-items:center;justify-content:space-between;gap:12px;width:auto!important;height:auto!important;min-height:60px;margin:0!important;padding:max(6px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 6px max(14px,env(safe-area-inset-left))!important;border:0!important;border-radius:0!important;background:#f6f8fd!important;box-shadow:0 2px 8px #22304c1f!important;z-index:4}
+html body.play .stage-top .stage-heading{display:flex!important;align-items:center;gap:12px;min-width:0}
+html body.play .stage-top h2{margin:0!important;font-size:20px!important;white-space:nowrap}
+html body.play .stage-top .stage-actions{display:flex!important;flex-wrap:nowrap!important;gap:8px}
+html body.play :is(#gameView,#activityView) .stage-top button{min-height:46px!important;min-width:46px!important;padding:6px 16px!important;font-size:16px!important;border-radius:14px!important;white-space:nowrap}
+/* 이미 꽉 찬 화면이라 '판 크게 보기'는 필요 없어요. */
+html body.play #boardFocus,html body.play #activityView .puzzle-stage-top .stage-actions>button:nth-of-type(2):not(.play-menu),html body.play .reversi-stage-top .stage-actions>button:nth-of-type(2):not(.play-menu){display:none!important}
+html body.play #activityView[data-game=coloring] .puzzle-stage-top .stage-actions>button{display:block!important}
+
+/* 체스·오목·바둑·장기 */
+html body.play #gameView>.stage{grid-template:"top top" auto "note note" auto "view side" auto "view rail" minmax(0,1fr) "extra extra" auto/minmax(0,1fr) 176px!important}
+html body.play #gameView .learning-strip,html body.play #gameView .match-controls{display:none!important}
+html body.play #gameView :is(#boardLesson,#graphicsNote,#gomokuSizes){grid-area:note;margin:6px 14px!important}
+html body.play #gameView :is(#trainingBar,#trialNext,#error){grid-area:extra;margin:6px 14px!important}
+html body.play #gameView #dangerLegend{grid-area:view;align-self:end;justify-self:start;margin:12px!important;z-index:3}
+html body.play #gameView #viewport{grid-area:view;width:100%!important;height:100%!important;min-height:0!important;max-height:none!important;margin:0!important;border:0!important;border-radius:0!important}
+html body.play #gameView .board-status{grid-area:side;z-index:3;display:flex!important;flex-direction:column;align-items:stretch;gap:9px;width:auto!important;max-width:none;min-height:0!important;margin:12px 12px 0!important;padding:8px!important;border:0!important;border-radius:16px!important;background:#fff!important;box-shadow:none;text-align:center;line-height:1.45}
+html body.play #gameView .go-turn-actions:has(button:not([hidden])){display:flex!important;flex-direction:column;gap:8px}
+html body.play #gameView .go-turn-actions:not(:has(button:not([hidden]))){display:none!important}
+html body.play #gameView .board-status :is(span,button){font-size:16px!important}
+html body.play #gameView .board-status .turn{padding:7px 14px;border-radius:12px}
+html body.play #gameView .board-status button{min-height:44px;padding:4px 16px}
+html body.play #gameView .camera:not(#gomokuSizes){grid-area:rail;display:flex!important;flex-direction:column;align-items:stretch;justify-content:center;gap:12px;width:auto!important;height:auto!important;margin:0!important;padding:12px!important;border:0!important;background:#eef2fa!important}
+html body.play #gameView .camera>span{display:none}
+html body.play #gameView .camera button:not([hidden]){width:100%;min-height:56px!important;padding:6px 8px!important;font-size:16px!important;white-space:normal;border-radius:16px!important}
+html body.play #gameView .chess-views{display:none!important}
+
+/* 리버시 */
+html body.play #activityView[data-game=reversi] .activity-body{grid-template:"top top" auto "view side" auto "view rail" minmax(0,1fr)/minmax(0,1fr) 176px!important;background:#eef2fa!important}
+html body.play #activityView[data-game=reversi] .reversi-board{grid-area:view;align-self:center;justify-self:center;width:min(calc((100vw - 192px)/1.42),calc(100dvh - 78px))!important;margin:0!important}
+html body.play #activityView[data-game=reversi] .activity-body::before{content:"";grid-area:view;background:radial-gradient(circle at 50% 45%,#e9e7fa,#c9c8ea)}
+html body.play .reversi-status{grid-area:side;z-index:3;display:flex!important;flex-direction:column;align-items:stretch;gap:9px;text-align:center;width:auto!important;height:auto!important;min-height:0!important;margin:12px 12px 0!important;padding:8px!important;border:0!important;border-radius:16px!important;background:#fff!important;box-shadow:none!important;font-size:17px!important}
+html body.play .reversi-status .turn{font-size:16px!important;padding:7px 14px;border-radius:12px}
+html body.play .reversi-status .reversi-counts{font-size:17px!important;font-weight:800}
+html body.play #activityView[data-game=reversi] .danger-legend:not([hidden]){grid-area:view;align-self:end;justify-self:start;margin:12px!important;z-index:3;padding:8px 14px;border-radius:14px;background:#fffffff0;font-size:15px}
+html body.play .activity-controls{grid-area:rail;display:flex!important;flex-direction:column;justify-content:center;gap:12px;margin:0!important;padding:12px!important;border:0!important;background:#eef2fa!important}
+html body.play .activity-controls button{width:100%;min-height:56px!important;font-size:16px!important;padding:6px 8px!important;border-radius:16px!important}
+
+/* 보물 미로: 왼쪽은 지도, 오른쪽은 걸음과 선택 */
+html body.play #activityView[data-game=maze] .activity-body{grid-template:"top top" auto "field tools" auto "field status" auto "field choices" auto "field tip" minmax(0,1fr)/minmax(0,1fr) 230px!important;background:#eef2fa!important}
+html body.play #activityView[data-game=maze] .terrain-maze{grid-area:field;width:100%!important;max-width:none!important;height:100%!important;min-height:0!important;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+html body.play #activityView[data-game=maze] .activity-toolbar{grid-area:tools;display:flex!important;flex-direction:column;align-items:stretch!important;gap:9px;width:auto!important;margin:0!important;padding:14px 14px 4px!important;background:none!important}
+html body.play #activityView[data-game=maze] :is(.activity-toolbar,.maze-choices) button{width:100%;min-height:50px!important;font-size:16px!important;border-radius:15px!important;margin:0!important}
+html body.play #activityView[data-game=maze] .maze-status{grid-area:status;display:block!important;margin:8px 14px 0!important;padding:11px 12px!important;border-radius:14px;background:#fff;font-size:17px!important;font-weight:800;text-align:center;line-height:1.4}
+html body.play #activityView[data-game=maze] .maze-tip{grid-area:tip;min-height:0;overflow-y:auto;margin:8px 14px 12px!important;font-size:16px!important;line-height:1.5;text-align:left!important}
+html body.play #activityView[data-game=maze] .maze-choices{grid-area:choices;display:flex!important;flex-direction:column;align-items:stretch!important;gap:9px;margin:0!important;padding:10px 14px 2px!important;justify-content:flex-start!important;flex-wrap:nowrap!important}
+
+/* 짝맞추기 */
+html body.play #activityView[data-game=memory] .activity-body{grid-template:"top" auto "info" auto "cards" minmax(0,1fr)/minmax(0,1fr)!important;background:url(scene-art/memory-attic-wide.webp) center 70%/cover no-repeat!important}
+html body.play #activityView[data-game=memory] .activity-body>.puzzle-stage-top{background:#f6f8fdf0!important}
+html body.play #activityView[data-game=memory] .activity-body>p:not(.activity-status){display:none!important}
+html body.play #activityView[data-game=memory] .activity-status{grid-area:info;display:block!important;justify-self:center;margin:12px 0 0!important;padding:8px 20px!important;font-size:18px!important;font-weight:800;background:#fffaf0f2!important}
+html body.play #activityView[data-game=memory] .activity-toolbar{grid-area:info;justify-self:end;align-self:start;width:auto!important;margin:10px 14px 0 0!important;padding:0!important;background:none!important;display:flex!important;gap:10px;align-items:center}
+html body.play #activityView[data-game=memory] .activity-toolbar button{min-height:44px;font-size:16px!important;padding:5px 16px!important}
+html body.play #activityView[data-game=memory] .memory-board{grid-area:cards;align-self:stretch;width:auto!important;max-width:none!important;height:auto!important;min-height:0!important;margin:12px 18px 18px!important;padding:0!important;display:grid!important;grid-template-columns:repeat(var(--memory-columns),var(--card,120px))!important;grid-auto-rows:var(--card,120px)!important;gap:10px!important;justify-content:center;align-content:center;overflow:hidden}
+html body.play #activityView[data-game=memory] .memory-board>*{width:var(--card,120px)!important;height:var(--card,120px)!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;aspect-ratio:auto!important}
+
+/* 색칠하기 */
+html body.play #activityView[data-game=coloring] .activity-body{display:flex!important;overflow-y:auto!important;padding:0 0 14px!important}
+html body.play #activityView[data-game=coloring] .puzzle-stage-top{background:#f6f8fdf0!important;flex:none;position:sticky!important;top:0}
+html body.play .coloring-room.gallery{padding:8px 18px}
+html body.play .coloring-room.painting{padding:10px 14px 0}
+
+@media(max-aspect-ratio:1/1){
+ html body.play #gameView>.stage{grid-template:"top" auto "note" auto "status" auto "view" minmax(0,1fr) "extra" auto "rail" auto/minmax(0,1fr)!important}
+ html body.play #gameView .board-status{grid-area:status;flex-direction:row;align-items:center;margin:10px 14px 0!important}
+ html body.play #gameView .go-turn-actions:has(button:not([hidden])){flex-direction:row;margin-left:auto}
+ html body.play #gameView .camera:not(#gomokuSizes),html body.play .activity-controls{flex-direction:row;flex-wrap:nowrap!important;padding:10px 14px max(12px,env(safe-area-inset-bottom))!important}
+ html body.play :is(.camera,.activity-controls,.activity-toolbar) button{flex:1 1 0;width:auto!important;max-width:none!important}
+ html body.play #activityView[data-game=reversi] .activity-body{grid-template:"top" auto "status" auto "view" minmax(0,1fr) "rail" auto/minmax(0,1fr)!important}
+ html body.play .reversi-status{grid-area:status;flex-direction:row;align-items:center;margin:10px 14px 0!important}
+ html body.play #activityView[data-game=reversi] .reversi-board{width:min(calc((100vw - 16px)/1.42),calc(100dvh - 250px))!important}
+ html body.play #activityView[data-game=maze] .activity-body{grid-template:"top" auto "tools" auto "field" minmax(0,1fr) "status" auto "tip" auto "choices" auto/minmax(0,1fr)!important}
+ html body.play #activityView[data-game=maze] .activity-toolbar{flex-direction:row;flex-wrap:nowrap!important;padding:10px 14px!important}
+ html body.play #activityView[data-game=maze] .maze-choices{flex-direction:row;flex-wrap:wrap!important;padding-bottom:16px!important}
+ html body.play #activityView[data-game=maze] .maze-choices button{flex:1 1 180px;width:auto}
+ html body.play #activityView[data-game=maze] .maze-tip{text-align:center!important}
+ html body.play #activityView[data-game=memory] .activity-body{background-image:url(scene-art/memory-attic-tall.webp)!important}
+}
+
+/* ---------- 보석 공방: 카드 12장이 한눈에, 누르면 크게 ---------- */
+html body.play #activityView[data-game=workshop] .activity-body.sp-root{grid-template:"top top" auto "tools side" auto "info side" auto "hint side" auto "pend side" auto "nobles side" auto "market side" minmax(0,1fr)/minmax(0,1fr) clamp(286px,27vw,350px)!important;background:#eef2fa!important}
+html body.play #activityView[data-game=workshop] :is(.sp-rules,.activity-toolbar label,.activity-toolbar button:not(.sp-hint-button)){display:none!important}
+html body.play #activityView[data-game=workshop] .activity-toolbar{grid-area:info;justify-self:end;align-self:center;width:auto!important;margin:8px 10px 0 0!important;padding:0!important;background:none!important;display:flex!important;z-index:2}
+html body.play #activityView[data-game=workshop] .sp-hint-button{min-height:44px;font-size:16px!important;padding:4px 18px!important}
+html body.play #activityView[data-game=workshop] .activity-status{grid-area:info;display:block!important;min-width:0;margin:8px 130px 0 12px!important;padding:9px 14px!important;border-radius:14px;background:#fff;font-size:15px!important;text-align:left!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html body.play #activityView[data-game=workshop] .workshop-computer:not([hidden]){grid-area:tools;margin:8px 12px 0!important;padding:8px 14px!important;border-radius:14px;background:#e1dcf3;color:#41335f;font-size:15px!important;text-align:left!important;line-height:1.4}
+html body.play #activityView .sp-hint-box:not([hidden]){grid-area:hint;margin:8px 12px 0!important;padding:7px 14px;font-size:15px;line-height:1.4}
+html body.play #activityView .sp-table{display:contents!important}
+html body.play #activityView .sp-pending{grid-area:pend;margin:8px 12px 0;padding:10px 14px}
+html body.play #activityView .sp-pending h3{font-size:17px}
+html body.play #activityView .sp-pending button{min-height:48px;font-size:16px}
+html body.play #activityView .sp-nobles{grid-area:nobles;margin:8px 12px 0;padding:0!important;border:0!important;background:none!important}
+html body.play #activityView .sp-nobles>summary{display:none}
+html body.play #activityView .sp-noble-row{flex-wrap:nowrap}
+html body.play #activityView .sp-noble{flex:1 1 0;min-width:0;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px 10px;padding:5px 8px;font-size:15px}
+html body.play #activityView .sp-noble strong{font-size:15px}
+html body.play #activityView .sp-market{grid-area:market;display:grid;grid-template-rows:repeat(3,minmax(0,1fr));gap:8px;min-height:0;margin:8px 0 10px;padding:0 12px!important;border:0!important;background:none!important}
+html body.play #activityView .sp-row{grid-template-columns:minmax(0,.62fr) repeat(4,minmax(0,1fr))!important;gap:8px;margin:0;min-height:0}
+html body.play #activityView .sp-deck{grid-column:auto;display:flex;flex-direction:column;justify-content:center;gap:5px;min-height:0;padding:6px}
+html body.play #activityView .sp-deck strong{font-size:24px;line-height:1}
+html body.play #activityView .sp-deck small{font-size:14px;line-height:1.25}
+html body.play #activityView .sp-deck button{min-height:46px;font-size:14px;line-height:1.25;padding:3px 4px;white-space:normal;word-break:keep-all}
+html body.play #activityView .sp-market .sp-card,html body.play #activityView .sp-reserved .sp-card{min-height:0;height:auto;padding:4px;gap:2px;cursor:pointer;overflow:hidden}
+html body.play #activityView :is(.sp-market,.sp-reserved) .sp-card :is(h4,.sp-actions,.sp-need){display:none!important}
+html body.play #activityView .sp-market .sp-art{flex:1 1 0;min-height:0;aspect-ratio:auto}
+html body.play #activityView[data-game=workshop] .sp-market .sp-art>.sp-art-img{top:3px;bottom:2px}
+html body.play #activityView .sp-market .sp-card-top{background:none;align-items:flex-start;z-index:1;padding:2px 5px}
+html body.play #activityView .sp-market .sp-card-top strong{font-size:26px;line-height:1.1;text-shadow:0 0 4px #fff,0 0 4px #fff}
+html body.play #activityView .sp-market .sp-card-top .mint b{font-size:16px;text-shadow:0 0 4px #fff,0 0 4px #fff}
+html body.play #activityView .sp-table .sp-cost{flex-wrap:nowrap;justify-content:space-evenly;gap:2px;min-height:26px;align-items:center}
+html body.play #activityView .sp-table .sp-cost .mint b{font-size:16px}
+html body.play #activityView .sp-table .sp-cost .mint>i{width:20px}
+html body.play #activityView[data-game=workshop] .sp-side{grid-area:side;position:static!important;display:flex!important;flex-direction:column;gap:10px;margin:0!important;padding:10px!important;border-radius:0!important;background:#dde5f2!important;box-shadow:none!important;backdrop-filter:none;overflow-y:auto;min-height:0}
+html body.play #activityView[data-game=workshop] .sp-side>*{flex:none;align-self:stretch!important;padding:10px 12px!important}
+html body.play #activityView .sp-side h3{font-size:17px!important;margin:0 0 6px!important}
+html body.play #activityView[data-game=workshop] .sp-bank{order:2;display:block!important}
+html body.play #activityView[data-game=workshop] .sp-bank>.sp-hint{display:block!important;margin:8px 0!important;text-align:left!important;white-space:normal!important;font-size:15px!important;line-height:1.4;min-height:42px}
+html body.play #activityView[data-game=workshop] .sp-bank-gems{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important}
+html body.play #activityView[data-game=workshop] .sp-bank-gems button{min-height:66px!important;padding:5px 2px!important}
+html body.play #activityView[data-game=workshop] .sp-bank-gems .mint>i{width:32px!important}
+html body.play #activityView[data-game=workshop] .sp-bank-gems .mint b{font-size:18px}
+html body.play #activityView[data-game=workshop] .sp-bank-gems small{display:block!important;font-size:14px!important;letter-spacing:-.3px!important}
+html body.play #activityView .sp-picked{font-size:17px}
+html body.play #activityView[data-game=workshop] .sp-bank>.sp-actions{display:grid!important;grid-template-columns:1.2fr 1fr!important;gap:8px!important;width:auto!important}
+html body.play #activityView[data-game=workshop] .sp-bank>.sp-actions button{min-height:50px!important;font-size:16px!important}
+html body.play #activityView[data-game=workshop] .sp-bank>.sp-actions button:first-child:enabled{background:#65518b;color:#fff}
+html body.play #activityView[data-game=workshop] .sp-player{order:3}
+html body.play #activityView[data-game=workshop] .sp-player.rival{order:4}
+html body.play #activityView[data-game=workshop] .sp-player p,html body.play #activityView[data-game=workshop] .sp-player.rival small{font-size:14px!important}
+html body.play #activityView[data-game=workshop] .sp-holdings{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:5px!important}
+html body.play #activityView .sp-holdings .mint b{font-size:17px}
+html body.play #activityView .sp-holdings .mint>i{width:24px!important}
+html body.play #activityView .sp-holdings .sp-bonus{font-size:15px}
+html body.play #activityView .sp-reserved{gap:6px}
+html body.play #activityView .sp-reserved .sp-art{aspect-ratio:1.1}
+html body.play #activityView .sp-reserved .sp-cost{display:none!important}
+html body.play #activityView .sp-back{font-size:14px}
+
+html body .sp-sheet[open]{position:fixed;inset:0;margin:auto!important;height:fit-content;display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:24px;align-items:center;width:min(660px,92vw);max-width:none;padding:24px;border-radius:26px}
+.sp-sheet .sp-card{border-width:3px;padding:10px;gap:8px;border-radius:18px}
+.sp-sheet .sp-art{aspect-ratio:1!important;border-radius:12px}
+.sp-sheet .sp-card-top strong{font-size:32px!important}
+html body #activityView .sp-sheet .mint>i{width:30px}
+html body #activityView .sp-sheet .mint b{font-size:21px;color:#29384d}
+html body #activityView[data-game=workshop] .sp-sheet .sp-art>.sp-art-img{top:40px}
+.sp-sheet-info{display:grid;gap:12px;color:#29384d}
+.sp-sheet-info :is(h2,p){margin:0!important}
+.sp-sheet-info h2{font-size:26px!important}
+.sp-sheet-gain{font-size:18px!important;font-weight:800;color:#65518b!important}
+.sp-sheet-info .sp-sheet-say{font-size:17px!important;line-height:1.5;padding:11px 14px!important;border-radius:14px;background:#eef2fa;color:#44526a!important}
+.sp-sheet-say.ready{background:#fff0c2;color:#7a4b00!important;font-weight:800}
+html body #activityView .sp-sheet .sp-actions{gap:10px;flex-wrap:nowrap}
+html body #activityView .sp-sheet button{min-height:58px;font-size:19px;border-radius:16px}
+html body #activityView .sp-sheet .sp-actions button:first-child:enabled{background:#65518b;color:#fff}
+html body #activityView .sp-sheet .sp-sheet-close{min-height:48px;font-size:17px}
+
+@media(max-aspect-ratio:1/1){
+ html body.play #activityView[data-game=workshop] .activity-body.sp-root{grid-template:"top" auto "tools" auto "info" auto "hint" auto "pend" auto "nobles" auto "market" minmax(0,1fr) "side" auto/minmax(0,1fr)!important}
+ html body.play #activityView[data-game=workshop] .sp-side{display:grid!important;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start;max-height:38dvh}
+ html body.play #activityView[data-game=workshop] .sp-bank{grid-column:1!important;grid-row:1/3}
+ html body.play #activityView[data-game=workshop] .sp-player{grid-column:2}
+}
+
+html body.play #activityView .sp-deck :is(strong,small){color:#fff!important}
+html body.play #gameView #viewport{background:linear-gradient(#cfe0f2,#e6ecf6)!important}
+
+html body.play #gameView #viewPickerOpen{width:100%!important;max-width:none!important;height:auto!important;max-height:none!important;font-size:16px!important}
+html body.play #activityView .sp-table .sp-actions button:disabled,html body #activityView .sp-sheet button:disabled{opacity:.5;box-shadow:none!important}
+html body :is(#gameView,#activityView) .stage-top .play-menu{min-width:46px!important}
+
+/* 색칠: 종이를 화면 높이만큼 크게, 물감도 크게 */
+@media(min-aspect-ratio:1/1){
+ html body.play .coloring-room.painting{display:grid!important;grid-template-columns:auto minmax(300px,380px);justify-content:center;align-items:center;gap:22px}
+ html body.play .coloring-paper{width:min(calc(100dvh - 92px),calc(100vw - 370px))!important;max-width:none!important}
+}
+
+/* v105: 화실 주제 고르기 */
+.coloring-tabs{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;margin:4px 0 14px}
+html body #activityView .coloring-tabs button{display:flex;align-items:center;gap:7px;min-height:48px;padding:6px 16px;border:3px solid #fff;border-radius:999px;background:#fffdf6;color:#4a3f5c;font-size:17px;font-weight:800;box-shadow:0 3px 0 #dcc9a2}
+html body #activityView .coloring-tabs button small{font-size:14px;color:#7a6f8c;font-weight:700}
+html body #activityView .coloring-tabs button.hard{background:#ffe9b0}
+html body #activityView .coloring-tabs button[aria-pressed=true]{background:#65518b!important;border-color:#8d78b8!important;color:#fff!important;box-shadow:0 3px 0 #43345f}
+html body #activityView .coloring-tabs button[aria-pressed=true] small{color:#e6dcff!important}
+@media(max-width:699px){
+ .coloring-tabs{gap:7px}
+ html body #activityView .coloring-tabs button{padding:4px 11px;font-size:15px;min-height:44px;gap:5px}
+}
+
+/* 주제마다 8장 = 네 칸씩 두 줄. 패드 가로 화면에 한 번에 다 보여요. */
+@media(min-aspect-ratio:1/1){
+ html body.play .coloring-row[data-count="8"]{width:min(100%,calc((100dvh - 352px)*2 + 120px));margin:0 auto}
+}
+@media(max-width:699px){.coloring-row[data-count]{grid-template-columns:repeat(2,1fr)}}
+
+/* ---------- v107 ---------- */
+/* 리버시와 보석 공방의 점토 바닥 */
+#activityView[data-game=reversi] .activity-body{background:#dcd3e8 url(scene-art/floor/reversi-square.webp) center/cover no-repeat!important}
+html body.play #activityView[data-game=reversi] .activity-body::before{background:url(scene-art/floor/reversi.webp) center/cover no-repeat}
+#gameView #viewport[data-view=flat][data-district=chess]{background:url(scene-art/floor/chess.webp) center/cover!important}
+#gameView #viewport[data-view=flat][data-district=go]{background:url(scene-art/floor/go.webp) center/cover!important}
+#gameView #viewport[data-view=flat][data-district=gomoku]{background:url(scene-art/floor/gomoku.webp) center/cover!important}
+#gameView #viewport[data-view=flat][data-district=janggi]{background:url(scene-art/floor/janggi.webp) center/cover!important}
+html body.play #activityView[data-game=workshop] .activity-body.sp-root{background:url(scene-art/floor/workshop.webp) center/cover no-repeat!important}
+html body.play #activityView[data-game=workshop] .sp-side{background:#fff6e6b8!important}
+html body.play #activityView[data-game=workshop] .sp-market .sp-card,html body.play #activityView[data-game=workshop] .sp-deck{box-shadow:0 3px 7px #5a381a52}
+/* 모험 지도 */
+html body #adventureView .adventure-map{max-width:860px;border:0;border-radius:26px;background:#a9cb84;box-shadow:0 10px 28px #34435d3d}
+.map-meadow>div{position:absolute;left:0;width:100%;background:url(scene-art/map-adventure.webp) center/100% 100% no-repeat}
+.map-meadow>.joined{-webkit-mask:linear-gradient(transparent,#000 5%);mask:linear-gradient(transparent,#000 5%)}
+html body #adventureView .road-done{stroke:#ffb93d;stroke-width:9;stroke-opacity:.95;stroke-dasharray:1 17;stroke-linecap:round;fill:none}
+html body #adventureView .map-node .node-disc{border:4px solid #fffdf4;box-shadow:0 5px 0 #b99b6a,0 10px 16px #4a351f52}
+html body #adventureView .map-node.locked .node-disc{background:#ece7dc;opacity:.96}
+html body #adventureView .map-node{width:134px}
+html body #adventureView .node-label{font-size:15px;max-width:134px;background:#fffdf5f2}
+html body #adventureView .lumi-actor{width:104px}
+@media(max-width:699px){html body #adventureView .map-node{width:104px}html body #adventureView .node-label{font-size:13px;max-width:104px}html body #adventureView .node-disc{width:52px;height:52px}html body #adventureView .lumi-actor{width:78px}}
+/* 미로 안내: 할 일만 짧게 */
+.maze-goals{display:flex;flex-direction:column;gap:6px}
+.maze-goals span{padding:6px 11px;border-radius:12px;background:#fff;font-weight:700;line-height:1.35}
+.maze-more{margin-top:8px}.maze-more summary{min-height:36px;display:flex;align-items:center;font-weight:800;color:#65518b;cursor:pointer}.maze-more span{line-height:1.55}
+@media(max-aspect-ratio:1/1){.maze-goals{flex-direction:row;flex-wrap:wrap;justify-content:center}}
+@media(max-width:699px){.maze-goals span{padding:4px 9px;font-size:14px}}
+/* 내 왕국: 하늘을 화면 가득 */
+html body:has(#kingdomView:not([hidden])){background:linear-gradient(#8cc6f6,#b7dcfa 46%,#e4f1fd 78%,#f3f7fd)!important}
+html body:has(#adventureView:not([hidden])){background:linear-gradient(#bfe0f3,#dfeedd 60%,#eef3e4)!important}
+html body #kingdomView .kingdom-scene{width:min(100%,calc((100dvh - 150px)*1.6));max-width:none;background-color:transparent;border-radius:0;box-shadow:none;-webkit-mask:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent),linear-gradient(transparent,#000 7%,#000 95%,transparent);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent),linear-gradient(transparent,#000 7%,#000 95%,transparent);mask-composite:intersect}
+html body #kingdomView .scene-empty.anchored{left:clamp(118px,var(--hint-x),calc(100% - 118px))!important}
+.maze-more{text-align:center}.maze-more summary{justify-content:center}
+
+/* ===== v108 ===== */
+/* 고른 상대와 얼굴은 보라 바탕에 흰 글씨 */
+html body dialog[open] :is(.opponent-grid,.avatar-grid) label:has(input:checked),
+html body dialog[open] :is(.opponent-grid,.avatar-grid) label:has(input:checked) :is(strong,small,span,b){color:#fff!important}
+html body dialog[open] .opponent-grid label:has(input:checked){background:#65518b!important;border-color:#65518b!important}
+
+/* 이겼을 때: 루미가 주인공 */
+.victory-card{isolation:isolate}
+.victory-stage{position:relative;z-index:-1;height:clamp(120px,24vh,190px);margin:0 auto 2px;display:grid;place-items:end center}
+.victory-lumi{position:relative;height:100%;aspect-ratio:1;z-index:1}
+.victory-rays{position:absolute;left:50%;top:52%;width:min(330px,88%);aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:repeating-conic-gradient(#ffdc8566 0 10deg,transparent 10deg 24deg);-webkit-mask:radial-gradient(circle,#000 20%,transparent 68%);mask:radial-gradient(circle,#000 20%,transparent 68%)}
+.victory:not([data-result=win]) .victory-rays{background:radial-gradient(circle,#cfe0f7,transparent 70%)}
+.victory[data-result=win] .victory-rays{animation:rays-turn 26s linear infinite}
+@keyframes rays-turn{to{rotate:360deg}}
+html body dialog.victory[open] .victory-stage .victory-crown{position:absolute;right:calc(50% - clamp(76px,14vh,112px));bottom:4px;width:58px;height:58px;z-index:2}
+html body dialog.victory[open] .victory-card h2{margin:2px 0 4px;font-size:clamp(28px,6vw,42px)}
+html body dialog.victory[open] .victory-stars i{font-size:26px;text-shadow:none}
+.victory-stars i[data-tone="0"]{color:#f29bb5}.victory-stars i[data-tone="1"]{color:#ffc64f}.victory-stars i[data-tone="2"]{color:#8fcfb8}.victory-stars i[data-tone="3"]{color:#a99be0}
+@media(max-height:460px){.victory-stage{grid-row:1/3;height:84px;width:84px}html body dialog.victory[open] .victory-card{grid-template-columns:90px minmax(0,1fr)!important}.victory-stage .victory-crown{display:none}}
+@media(prefers-reduced-motion:reduce){.victory[data-result=win] .victory-rays{animation:none}}
+
+/* 수업과 퍼즐: 대국판과 같은 점토 말과 판 */
+.clay-piece{background:url(chess-side-pieces.webp) 0 0/600% 200% no-repeat;text-shadow:none!important}
+html body dialog.daily-menu[open] .daily-board .piece.clay-piece{width:94%;height:94%;display:block;background-color:transparent}
+html body dialog.daily-menu[open] .daily-board[data-type=chess]{border:14px solid #b7ced8;border-radius:16px;box-shadow:inset 0 0 0 2px #e0b04c,0 0 0 2px #e6f0f4,0 7px 0 #7f9fb2,0 14px 24px #34435d33;overflow:visible}
+html body dialog.daily-menu[open] .daily-board .sq.light{background:linear-gradient(145deg,#f3efe6,#e8e2d6)}
+html body dialog.daily-menu[open] .daily-board .sq.dark{background:linear-gradient(145deg,#8ea5c1,#7b93b0)}
+html body dialog.daily-menu[open] .daily-board[data-type=gomoku]{background:#efe5d3 linear-gradient(145deg,#f4ecdd,#e9ddc8);border:14px solid #a8cf94;border-radius:18px;box-shadow:inset 0 0 0 3px #fff6e4,0 7px 0 #7da76b,0 14px 24px #34435d33;overflow:visible}
+html body dialog.daily-menu[open] .daily-board[data-type=gomoku] .pt{background-image:linear-gradient(#a9684a,#a9684a),linear-gradient(#a9684a,#a9684a)}
+html body dialog.daily-menu[open] .daily-board[data-type=gomoku] .stone{width:90%;height:90%;box-shadow:1px 4px 4px #4a35234d,inset 0 -5px 7px #0000001f}
+html body dialog.daily-menu[open] .daily-board .stone::after{content:"";position:absolute;inset:0;margin:auto;width:44%;height:44%;background:radial-gradient(circle,#ffc94d 0 17%,transparent 18%),radial-gradient(circle at 50% 18%,var(--petal) 0 19%,transparent 20%),radial-gradient(circle at 81% 40%,var(--petal) 0 19%,transparent 20%),radial-gradient(circle at 69% 78%,var(--petal) 0 19%,transparent 20%),radial-gradient(circle at 31% 78%,var(--petal) 0 19%,transparent 20%),radial-gradient(circle at 19% 40%,var(--petal) 0 19%,transparent 20%)}
+html body dialog.daily-menu[open] .daily-board .stone{position:relative}
+.daily-board .stone.black{--petal:#f6b4c8}.daily-board .stone.white{--petal:#ee86a8}
+
+html body #school .lesson-card .rule-board{flex-basis:clamp(150px,30vw,300px);border:12px solid #b7ced8;border-radius:16px;background-color:#ece6da;box-shadow:0 6px 0 #7f9fb2,0 12px 20px #34435d2e;overflow:visible}
+html body #school .lesson-card .rule-board-chess{background-image:conic-gradient(#849cb9 25%,#efeae0 0 50%,#849cb9 0 75%,#efeae0 0)}
+html body #school .lesson-card .rule-board-gomoku{background-color:#efe5d3;border-color:#a8cf94;box-shadow:0 6px 0 #7da76b,0 12px 20px #34435d2e;background-image:linear-gradient(to right,#a9684a 1.5px,transparent 1.5px),linear-gradient(to bottom,#a9684a 1.5px,transparent 1.5px)}
+html body #school .lesson-card .rule-board-go{background-color:#ecdcb4;border-color:#6d9f63;box-shadow:0 6px 0 #4c7a48,0 12px 20px #34435d2e;background-image:linear-gradient(to right,#5b5b72 1.5px,transparent 1.5px),linear-gradient(to bottom,#5b5b72 1.5px,transparent 1.5px)}
+html body #school .lesson-card .rule-board-janggi{background-color:#ecd7ae;border-color:#d8ad62;box-shadow:0 6px 0 #6b87b0,0 12px 20px #34435d2e;background-image:linear-gradient(to right,#5b5b72 1.5px,transparent 1.5px),linear-gradient(to bottom,#5b5b72 1.5px,transparent 1.5px)}
+html body #school .rule-token.clay-piece{width:21%}
+html body #school .rule-token:is(.rule-black,.rule-white){width:17%;box-shadow:1px 4px 4px #4a35234d,inset 0 -5px 7px #0000001f}
+html body #school .rule-token.rule-black{background:radial-gradient(circle at 34% 25%,#76869c,#435470 24%,#273346 78%)}
+html body #school .rule-token.rule-white{background:radial-gradient(circle at 34% 25%,#fff,#fbf6ea 35%,#e4dbcc 82%)}
+html body #school .rule-board-janggi .rule-token{width:20%;border:0;border-radius:0;clip-path:polygon(29% 0,71% 0,100% 29%,100% 71%,71% 100%,29% 100%,0 71%,0 29%);background:radial-gradient(circle,#fff4d9 0 54%,var(--side,#c2524a) 55% 60%,#f3dcae 61%);color:var(--side,#a81c22);font-weight:800;font-size:clamp(17px,3.4vw,34px)}
+html body #school .rule-board-janggi .rule-token.side-cho{--side:#1d7a50}
+html body #school .rule-controls button{min-height:44px;font-size:15px;padding:6px 14px}
+html body #school .rule-controls .rule-caption{font-size:17px}
+
+/* 내 왕국: 하늘을 오려 낸 섬 그림. 가장자리를 흐리지 않아요. */
+html body #kingdomView .kingdom-scene{-webkit-mask:none;mask:none;overflow:visible;background-image:url(scene-art/island-seasons.webp)!important}
+html body #kingdomView .kingdom-scene::before,html body #kingdomView .kingdom-scene::after{content:"";position:absolute;inset:auto;animation:none;border-radius:0;opacity:1;filter:none;box-shadow:none;background:url(scene-art/sky-clouds.webp) 0 0/200% 100% no-repeat;width:13%;height:auto;aspect-ratio:2;left:29%;top:1%;z-index:-1}
+html body #kingdomView .kingdom-scene::after{background-position:100% 0;width:10%;left:66%;top:6%}
+html body #kingdomView .kingdom-scene{isolation:isolate;filter:drop-shadow(0 18px 14px #3a6a9a40)}
+html body #kingdomView .plot.built{width:calc(16.6% * var(--s))}
+
+/* 모험 지도 */
+.side-stone{position:absolute;width:26px;height:17px;translate:-50% -50%;border-radius:48% 52% 46% 54%;background:radial-gradient(circle at 40% 30%,#fbf1dc,#e2cfa9 75%);box-shadow:0 3px 0 #b9a37b,0 5px 6px #3d5a2a40;pointer-events:none}
+.node-sign{position:absolute;bottom:calc(100% + 6px);left:50%;translate:-50% 0;white-space:nowrap;padding:6px 14px;border-radius:12px;background:linear-gradient(#c98d55,#a96d3b);color:#fff;font-weight:800;font-size:15px;box-shadow:0 3px 0 #7c4b25,0 6px 10px #0003}
+
+/* 보물 미로 상태판 */
+.maze-message{display:block;font-weight:800}
+.maze-tallies{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.maze-tally{display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 4px;border-radius:12px;background:#eef2fa;line-height:1.25}
+.maze-tally i{font-style:normal;font-size:20px;color:#c98a14}.maze-tally small{font-size:13px;font-weight:600}.maze-tally b{font-size:16px}
+.maze-tally.ok{background:#dff3e6}.maze-tally.low{background:#ffe3dc}
+.maze-tally:only-child{grid-column:1/-1}
+html body #activityView[data-game=maze] .maze-waypoints .lumi-actor{width:clamp(80px,13vw,148px)}
+@media(max-width:699px){.maze-tallies{grid-template-columns:repeat(4,1fr)}}
+html body dialog.victory[open] .victory-stage .victory-crown{background:#fff6e0;border:3px solid #e8bd74;box-shadow:0 4px 0 #dcb878;width:66px;height:66px;overflow:hidden}
+.victory-crown img{width:88%;height:88%;object-fit:contain}
+#kingdomView .plot.built{pointer-events:none}
+#kingdomView .kingdom-tabs~[data-panel]:not([hidden]){border-radius:22px;padding:12px 0;margin-top:10px}
+html body #activityView[data-game=maze] .maze-status{height:auto!important;min-height:0!important}
+.maze-tallies{align-items:start}
+.maze-tally:only-child{flex-direction:row;justify-content:center;gap:8px}
+.maze-tally i{display:grid;place-items:center;height:24px}
+html body #school .school-heading .menu-close{font-size:16px}
+@media(min-width:700px){#kingdomView .kingdom-tabs~[data-panel]:not([hidden]){padding:12px 10px;margin-inline:-10px}}
+html body #school .school-audio{width:fit-content;background:none!important;border:0!important}
+
+/* ===== v111 리버시: 검은 돌은 해, 흰 돌은 달 ===== */
+#activityView .reversi-board .reversi-disc{display:grid;place-items:center}
+#activityView .reversi-board .reversi-black::after,#activityView .reversi-board .reversi-white::after{content:"";width:46%;aspect-ratio:1;border-radius:50%}
+#activityView .reversi-board .reversi-black::after{background:radial-gradient(circle,#ffc83d 0 44%,transparent 46%),repeating-conic-gradient(#ffc83d 0 14deg,transparent 14deg 45deg);-webkit-mask:radial-gradient(circle,#000 70%,transparent 72%);mask:radial-gradient(circle,#000 70%,transparent 72%)}
+#activityView .reversi-board .reversi-white::after{box-shadow:inset .42em -.12em 0 #5a5fa8;font-size:clamp(14px,2.4vw,28px)}
+html body .reversi-status .reversi-who{font-size:15px!important;line-height:1.35;color:#4a5872;word-break:keep-all}
+html body dialog.reversi-setup[open]{width:min(700px,94vw);max-width:none;box-sizing:border-box;padding:0}
+.reversi-setup .menu-heading{padding:18px 24px}
+.reversi-setup .reversi-ask{margin:14px 24px 8px;font-size:17px;font-weight:800}
+.reversi-setup .opponent-grid{margin:0 24px 16px}
+.reversi-setup .menu-footer{display:flex;align-items:center;justify-content:space-between;padding:14px 24px}
+.reversi-setup .menu-footer label{display:flex;align-items:center;gap:10px;font-size:16px}
+.reversi-setup .menu-footer input{width:24px;height:24px}
+html body dialog[open] .opponent-grid label strong{font-size:16px}
+html body dialog[open] .opponent-grid label small{font-size:13px}
+
+/* ===== v112 장기 말 점수 ===== */
+.match-score:not([hidden]){display:grid;justify-items:center;gap:1px;padding:7px 8px;border-radius:12px;background:#fff0c9;color:#5a3d00}
+html body .match-score b{font-size:15px;color:inherit;white-space:nowrap}html body .match-score small{font-size:13px;color:inherit;white-space:nowrap}

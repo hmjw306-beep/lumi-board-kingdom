@@ -133,13 +133,14 @@ export function createFlatBoard(view){
         const light=piece.color==='w';
         if(studioAtlas.naturalWidth){
           const col='prnbqk'.indexOf(piece.type);
-          ctx.drawImage(studioAtlas,col*128,light?0:128,128,128,x-.5,z-.5,1,1);
+          const cell=studioAtlas.naturalWidth/6;ctx.drawImage(studioAtlas,col*cell,light?0:cell,cell,cell,x-.5,z-.5,1,1);
         }else drawChessSign(ctx,piece.type,light,x,z,.59);
       }else if(mode==='janggi'){
-        dot(x+.025,z+.05,.36,'#34170c88');
-        dot(x,z,.36,tone(x,z-.36,z+.36,[[0,'#fff9db'],[.72,'#f6d6a2'],[1,'#ba8446']]));
-        dot(x,z,.31,piece.side===1?'#23624c':'#943b30',true);
-        label(piece.name,x,z,piece.side===1?'#174535':'#7d2d24',.51);
+        const big={'楚':1.16,'漢':1.16,'士':.86,'卒':.86,'兵':.86}[piece.name]??1;
+        dot(x+.025,z+.05,.36*big,'#34170c88');
+        dot(x,z,.36*big,tone(x,z-.36,z+.36,[[0,'#fff9db'],[.72,'#f6d6a2'],[1,'#ba8446']]));
+        dot(x,z,.31*big,piece.side===1?'#3d8a63':'#c2524a',true);
+        label(piece.name,x,z,piece.side===1?'#0b5c3b':'#a81c22',.5*big);
         if(i===lastStone)dot(x,z,.44,'#70400E',true);
       }else{
         const radius=Math.abs(pointAt(1,0).x-pointAt(0,0).x)*(mode==='go'?.45:.44)*(dead?.includes(i)?.55:1);
@@ -148,6 +149,11 @@ export function createFlatBoard(view){
         [0,.22,.76,1].forEach((stop,j)=>gloss.addColorStop(stop,palette[j]));
         dot(x+.09*radius,z+.13*radius,radius*1.03,'#29171077');
         dot(x,z,radius,gloss);
+        if(mode==='gomoku'){
+          const petal=piece===1?'#f6b4c8':'#ee86a8';
+          for(let k=0;k<5;k++)dot(x+radius*.3*Math.cos(k*1.257+.3),z+radius*.3*Math.sin(k*1.257+.3),radius*.2,petal);
+          dot(x,z,radius*.16,'#ffc94d');
+        }
         if(mode==='go'&&i===lastStone&&!dead?.includes(i)){
           dot(x,z,radius*.52,'#fff3d8');
           dot(x,z,radius*.44,'#70400E');

@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {boardView} from './board-views.js';
 import {RoundedBoxGeometry} from './vendor/RoundedBoxGeometry.js';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {MeshoptDecoder} from './vendor/meshopt_decoder.module.js';
@@ -54,21 +55,25 @@ export function frameTable(camera,view,isChess,top,reverse){
   const elevation=T.MathUtils.degToRad(straight?(kind==='go'?78:89.97):(isChess?40:38));
   const aspect=w/h;
   const above=aspect<(straight?1.27:(isChess?1.51:1.72));
-  const margin=above?Math.min(w*.13,h*.15):0;
-  const height=h-margin;
-  const span=Math.max((isChess?10.62:10.83)*h/w,(straight?(isChess?10.97:10.76):(isChess?9.15:7.48))*h/height);
+  const margin=0,height=h;
+  // 패드 가로 화면: 비스듬한 판이 아래로 쏠리고 작아 보여서 키우고 가운데로 올려요.
+  const roomy=!straight&&aspect>1.1&&document.body.classList.contains('play')?(isChess?[1,.012]:[.985,-.005]):null;
+  const span=Math.max((isChess?10.62:10.83)*h/w,(straight?(isChess?10.97:10.76):(isChess?9.15:7.48))*h/height)*(roomy?.[0]??1);
   camera.zoom=4;
   const d=span*camera.zoom/(2*Math.tan(camera.fov*Math.PI/360));
   camera.position.set(0,d*Math.sin(elevation),d*Math.cos(elevation)*(reverse?-1:1));
   camera.near=d-12;camera.far=d+14;
   camera.lookAt(0,straight?0:.29,0);
   const shift=straight?0:h*(isChess?.022:.061);
-  camera.setViewOffset(w,h,0,-margin/2+shift,w,h);
+  const slide=-margin/2+shift+(roomy?.[1]??0)*h;
+  camera.setViewOffset(w,h,0,slide,w,h);
   camera.updateMatrixWorld();
   const spare=(w-h*(straight?10.5:10.45)/span)/2;
   view.dataset.props=above?'above':'side';
   view.style.setProperty('--prop-size',(above?margin*.78:Math.min(spare*.86,h*.29))+'px');
-  return [kind,above,span*aspect,reverse,straight];
+  // 화면에 보이는 바닥의 크기와 가운데 위치. 점토 바닥 그림을 여기에 맞춰 깔아요.
+  const rise=Math.sin(elevation);
+  return [kind,above,span*aspect,reverse,straight,{w:span*aspect,h:span/rise,z:slide/h*span/rise+(straight?0:.29/Math.tan(elevation))}];
 }
 
 export function createClayEffects(scene){
@@ -254,6 +259,20 @@ function garden(bamboo){
     }
   });
 }
+const floorMaps=new Map();
+function floorArt(name,use){
+  if(!floorMaps.has(name))floorMaps.set(name,new Promise(resolve=>new T.TextureLoader().load('scene-art/floor/'+name+'.webp',map=>{
+    map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.MirroredRepeatWrapping;map.repeat.set(3,3);map.offset.set(1,1);map.anisotropy=4;
+    resolve(map);
+  },undefined,()=>{floorMaps.delete(name)})));
+  floorMaps.get(name)?.then(use);
+}
+function boardShade(){
+  const c=document.createElement('canvas');c.width=c.height=256;
+  const x=c.getContext('2d');
+  for(let i=0;i<16;i++){x.fillStyle='rgba(52,38,70,.045)';x.beginPath();x.roundRect(20+i*1.7,20+i*1.7,216-i*3.4,216-i*3.4,26-i);x.fill()}
+  return new T.CanvasTexture(c);
+}
 export function landscape(scene,contactTexture){
   const root=new T.Group();scene.add(root);
   const cache=new Map();
@@ -261,7 +280,9 @@ export function landscape(scene,contactTexture){
   function build(kind){
     const chess=kind==='chess';
     const group=new T.Group();root.add(group);
-    const floor=new T.Mesh(new RoundedBoxGeometry(1,.35,1,4,.065),matte(({chess:0xe9c5a7,go:0x6bbeb8,gomoku:0xbed18f,janggi:0xd2a867,reversi:0xb8b7e6})[kind]));
+    // v107: 네모난 받침 대신 게임마다 점토 바닥 그림을 화면 가득 깔아요.
+    const floor=new T.Mesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:{chess:0xe6dcc6,go:0x9fc78e,gomoku:0xa2cf8c,janggi:0xe6d2ae}[kind]??0xffffff,toneMapped:false}));
+    floor.visible=kind!=='reversi';
     // Soft occlusion around the board, including devices without a shadow map.
     const footprint=new T.Vector2(chess?5:4.51,chess?5:4.8);
     floor.material.onBeforeCompile=shader=>{
@@ -270,10 +291,14 @@ export function landscape(scene,contactTexture){
         '#include <begin_vertex>\n groundXZ=(modelMatrix*vec4(position,1.)).xz;');
       shader.fragmentShader='varying vec2 groundXZ; uniform vec2 footprint;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
         vec2 edge=max(abs(groundXZ+vec2(.06,-.07))-footprint,vec2(0.));
-        outgoingLight*=.59+.41*smoothstep(.0,.48,length(edge));
+        outgoingLight*=.62+.38*smoothstep(.0,.62,length(edge));
         #include <opaque_fragment>`);
     };
-    floor.receiveShadow=true;group.add(floor);
+    group.add(floor);
+    if(kind==='reversi'){
+      const shade=new T.Mesh(new T.PlaneGeometry(13.1,13.1).rotateX(-Math.PI/2),new T.MeshBasicMaterial({map:boardShade(),transparent:true,depthWrite:false}));
+      shade.position.set(-.05,-.35,.12);group.add(shade);
+    }
     if(kind==='gomoku'){
       // Decoration stays beyond the largest stone on the nine-line board.
       group.add(miniature((add,oval,drum,brick)=>{
@@ -295,82 +320,13 @@ export function landscape(scene,contactTexture){
         }
       }));
     }
-    const props=[true,false].map(high=>{
-      const node=new T.Group();group.add(node);
-      const shade=new T.Mesh(new T.PlaneGeometry(2.12,1.92),new T.MeshBasicMaterial({map:contactTexture,transparent:true,opacity:.82,depthWrite:false}));
-      shade.rotation.x=-Math.PI/2;shade.position.set(-.09,.022,.11);node.add(shade);
-      node.add(chess?tower(high):kind==='go'?garden(high):village(kind,high));
-      if(chess){
-        const flag=miniature((add,oval,drum)=>{
-          drum(0xaf6a31,0,.29,0,.04,.85);
-          oval(0xf3b64a,0,.76,0,.09,.09,.09);
-          for(let i=0;i<12;i++)oval(0x499acc,.07+i*.053,.49,.09*Math.sin(i*.52),.063,.186-i*.004,.05);
-        });
-        flag.position.y=high?2.57:.85;flag.name='pennant';node.add(flag);
-        const base=miniature((add,oval,drum)=>{
-          drum(0xb59981,0,.044,0,.91,.09,.88);
-          drum(0xffdfb6,0,.109,0,.875,.075,.82);
-        });
-        node.children[1].position.y=.14;flag.position.y+=.14;node.add(base);
-      }else if(kind==='go'){
-        const glint=miniature((add,oval)=>{
-          for(let j=0;j<3;j++){
-            const a=j*2.1;
-            add(new T.TorusGeometry(.92,.018,6,22,1.12),0xddfff7,0,.06,0,Math.PI/2,a);
-            oval(0xffffff,.89*Math.cos(a),.08,.89*Math.sin(a),.053,.028,.048);
-          }
-        });
-        glint.name='ripples';node.add(glint);
-      }else if(kind==='gomoku'){
-        if(high){
-          const arch=miniature((add,oval,drum,brick)=>{
-            for(const x of [-.69,.69])brick(0xfff6df,x,.39,-.07,.132,.78,.15);
-            const profile=new T.TorusGeometry(.69,.077,8,32,Math.PI);
-            add(profile,0xfff6df,0,.76,-.07);
-            for(let n=0;n<=10;n++){
-              const a=n*Math.PI/10,x=.70*Math.cos(a),y=.76+.70*Math.sin(a);
-              oval(0x71a66b,x,y,-.01,.16,.10,.17,a);
-              if(n%2===0){
-                for(let k=0;k<5;k++){
-                  const f=k*2*Math.PI/5;
-                  oval(0xf2a6bc,x+.082*Math.cos(f),y+.082*Math.sin(f),.13,.08,.074,.045);
-                }
-                oval(0xffc54c,x,y,.165,.063,.053,.035);
-              }
-            }
-          });
-          node.add(arch);
-        }
-        for(let j=0;j<5;j++){
-          const f=blossom();f.position.set((j-2)*.367,.24,j%2?.34:-.082);
-          f.name='petal'+j;node.add(f);
-        }
-      }else if(kind==='janggi'){
-        const lamp=miniature((add,oval,drum)=>{
-          drum(0x703b24,0,.55,0,.033,.68);
-          oval(0xff8b34,0,.34,0,.24,.27,.214);
-          for(const y of [.09,.59])drum(0xb33f26,0,y,0,.141,.08);
-          drum(0xffc450,0,.03,0,.047,.1);
-        });
-        lamp.name='lamp';lamp.position.set(high?.55:-.55,.04,1.11);node.add(lamp);
-        const wall=miniature((add,oval,drum,brick)=>{
-          for(const sign of [-1,1]){
-            brick(0xe6ba77,sign*.68,.24,.73,.49,.42,.31);
-            brick(0x8c5036,sign*.41,.29,.8,.08,.49,.68);
-            for(let j=0;j<3;j++)brick(0xeebd84,0,.08-j*.023,.71+j*.125,.7,.099,.124);
-          }
-        });
-        node.add(wall);
-      }else{
-        const icon=skyBadge(high);icon.position.set(0,1.45,-.28);icon.name='sky';node.add(icon);
-      }
-      return node;
-    });
+    // v108: 판 옆 소품은 빼고 점토 바닥 그림만 깔아요. 남은 자리만큼 판이 커져요.
+    const props=[];
     return {group,floor,props,chess,kind};
   }
   return {
     hide(){root.visible=false},
-    layout(kind,above,width,reverse,straight){
+    layout(kind,above,width,reverse,straight,ground){
       const chess=kind==='chess';
       root.visible=true;
       if(active)active.group.visible=false;
@@ -380,13 +336,19 @@ export function landscape(scene,contactTexture){
       const side=Math.min(1.25,(width*(straight?.945:.9)-10.3)/3.05);
       const scale=above?(chess?.46:.55):Math.max(.31,side);
       const y=chess?-.58:-.36;
-      floor.position.set(0,y-.175,above?-.62:0);
-      floor.scale.set(above?10.18:Math.min(width*(straight?.97:.921),10.22+scale*5.48),1,above?11.72:10.52);
+      if(ground){
+        const square=ground.w/ground.h<1.18,ratio=square?1:1.36,h=Math.max(ground.h,ground.w/ratio)*1.01;
+        // 그림을 세 배로 이어 깔아서 어느 방향으로도 끝이 보이지 않게 해요.
+        floor.position.set(0,y,ground.z);floor.scale.set(h*ratio*3,1,h*3);
+        floorArt(kind+(square?'-square':''),map=>{
+          if(floor.material.map===map)return;
+          floor.material.map=map;floor.material.color.setHex(0xffffff);floor.material.needsUpdate=true;
+          document.dispatchEvent(new CustomEvent('floor:ready'));
+        });
+      }
       active.group.rotation.y=reverse?Math.PI:0;
       if(kind==='reversi'){
         active.group.scale.setScalar(.844);
-        floor.scale.set(width-.07,1,above?11.5:10.09);
-        floor.position.z=above?-.71:0;
       }
       props.forEach((p,i)=>{
         const pondSize=above?.795:Math.min(1.875,(width*(straight?.478:.45)-4.63)/2.12);
@@ -399,7 +361,7 @@ export function landscape(scene,contactTexture){
       });
     },
     tick(now,victory,reduced=false){
-      if(!active||!root.visible)return false;
+      if(!active||!root.visible||!active.props.length)return false;
       const {kind,props}=active;
       if(kind==='reversi'){
         props.forEach((p,i)=>{
@@ -509,13 +471,13 @@ function skyBadge(sun){
 // The board buttons remain the single input and accessibility layer.
 export function installGarden(texture,allowMotion){
   const host=document.getElementById('activityView');
-  let board,garden,choice='top';
+  let board,garden,choice='angle';
   function update(){
     const target=host.hidden?null:host.querySelector('.reversi-board');
     if(board!==target){
-      garden?.detach();board=target;choice='top';
+      garden?.detach();board=target;choice=boardView('reversi');
       if(!board)return;
-      try{garden??=reversiStage(texture,allowMotion);garden.attach(board)}
+      try{garden??=reversiStage(texture,allowMotion);garden.attach(board);garden.setView(choice)}
       catch(error){garden?.detach();console.warn('해달 정원 3D',error);return}
     }
     if(board)garden?.read();
@@ -540,14 +502,22 @@ function reversiStage(texture,allowMotion){
   const effects=createClayEffects(scene),land=landscape(scene,texture);
   const rim=new T.Mesh(new RoundedBoxGeometry(8.53,.35,8.53,3,.16),matte(0x9a9fdb));
   rim.position.y=-.151;scene.add(rim);
-  clayTiles(scene,matte(0xc6dca8),matte(0xc4d9aa));
+  // 네 귀퉁이의 해와 달 장식.
+  for(const [x,z,sun] of [[-1,-1,true],[1,-1,false],[1,1,true],[-1,1,false]]){
+    const knob=new T.Mesh(new T.CylinderGeometry(.27,.3,.16,28),matte(sun?0x2b3358:0xfff3df));
+    knob.position.set(x*4.2,.05,z*4.2);scene.add(knob);
+    const sign=skyBadge(sun);sign.material=new T.MeshBasicMaterial({color:sun?0xffc83d:0x5a5fa8});
+    sign.position.set(x*4.2,.14,z*4.2);sign.scale.setScalar(.2);scene.add(sign);
+  }
+  clayTiles(scene,matte(0xd3e6b4),matte(0xb6d293));
   const disc=new T.Group(),dark=matte(0x222945),light=matte(0xfff3df);
   for(const [side,material] of [[1,dark],[-1,light]]){
     const half=new T.Mesh(new T.CylinderGeometry(.391,.423,.117,32),material);
     half.position.y=side*.058;half.rotation.x=side<0?Math.PI:0;disc.add(half);
-    const badge=skyBadge(side===-1);
-    badge.material=new T.MeshBasicMaterial({color:side===1?0xa2a8d3:0xe9ae54});
-    badge.position.y=.12*side;badge.scale.setScalar(.31);badge.rotation.x=half.rotation.x;disc.add(badge);
+    // 먼저 두는 검은 돌이 해, 흰 돌이 달이에요. 화면 글씨와 음성이 이 약속을 써요.
+    const badge=skyBadge(side===1);
+    badge.material=new T.MeshBasicMaterial({color:side===1?0xffc83d:0x5a5fa8});
+    badge.position.y=.12*side;badge.scale.setScalar(.36);badge.rotation.x=half.rotation.x;disc.add(badge);
   }
   const hint=new T.Mesh(new T.RingGeometry(.12,.184,24),new T.MeshBasicMaterial({color:0x256557}));
   hint.rotation.x=-Math.PI/2;hint.position.y=.076;
@@ -574,12 +544,12 @@ function reversiStage(texture,allowMotion){
     if(!unit)return;
     const room=Math.min(rect.left,innerWidth-rect.right);
     const narrow=room<unit*1.63;
-    const extra=narrow?0:unit*1.58,top=narrow?unit*1.27:0;
-    const w=rect.width+extra*2,h=rect.height+top;
+    const extra=Math.min(Math.max(0,room),unit*.95),top=0;
+    const pad=unit*.95,w=rect.width+extra*2,h=rect.height+top+pad*2;
     board.style.setProperty('--sky-room',top+'px');
-    Object.assign(canvas.style,{left:(board.offsetLeft-extra)+'px',top:(board.offsetTop+(board.offsetHeight-rect.height)/2-top)+'px',width:w+'px',height:h+'px'});
+    Object.assign(canvas.style,{left:(board.offsetLeft-extra)+'px',top:(board.offsetTop+(board.offsetHeight-rect.height)/2-top-pad)+'px',width:w+'px',height:h+'px'});
     renderer.setPixelRatio(Math.min(devicePixelRatio,1.55));renderer.setSize(w,h,false);
-    camera.left=-w/2/unit;camera.right=-camera.left;camera.top=(rect.height/2+top)/unit;camera.bottom=-rect.height/2/unit;camera.updateProjectionMatrix();
+    camera.left=-w/2/unit;camera.right=-camera.left;camera.top=(rect.height/2+top+pad)/unit;camera.bottom=-(rect.height/2+pad)/unit;camera.updateProjectionMatrix();
     land.layout('reversi',narrow,w/unit/.844,false,true);
     dirty=true;
   }
@@ -614,7 +584,7 @@ function reversiStage(texture,allowMotion){
     if(!board||board.children.length!==64)return;
     const values=[...board.children].map(b=>b.querySelector('.reversi-black')?1:b.querySelector('.reversi-white')?2:0);
     const placed=values.filter((v,i)=>v&&!cells[i].value).length===1?values.findIndex((v,i)=>v&&!cells[i].value):-1;
-    turn=board.parentElement.querySelector('.activity-status')?.textContent.startsWith('백')?2:1;
+    turn=board.parentElement.querySelector('.activity-status')?.textContent.startsWith('달')?2:1;
     cells.forEach((c,i)=>{
       const b=board.children[i],value=values[i],old=c.value;
       c.ring.visible=!!b.querySelector('.reversi-hint');c.alert.visible=!!b.querySelector('.reversi-danger');

@@ -6,7 +6,7 @@ export function slot(game){
       catch{document.getElementById('activityTitle').title='저장 공간이 부족해요'}}
   };
 }
-export const pairCounts=[4,5,6,7,8,9,10,11,12,13,14,15,16,18,20,21,22,24,27,30];
+export const pairCounts=[4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24];
 export const regions=['초록빛 숲','잊힌 유적','빙하 산맥','화산 협곡','밤의 왕성'];
 // Least cost with collected seals in the state. The vault is terminal.
 // 지역 장치: 화산 용암길(stage.lava)은 지금까지 움직인 횟수가 짝수일 때만, 궁전 별빛 문(stage.star)은 전망대 보석을 가진 뒤에만 지나가요.
@@ -94,7 +94,7 @@ export function expeditions(edges){
     if(seen.has(signature)&&attempt<80)return build(i,attempt+1);
     seen.add(signature);
     stage.starLimit=optimal;
-    stage.limit=stage.starLimit+Math.max(2,9-chapter-Math.floor(i%10/2));
+    stage.limit=stage.starLimit+Math.max(4,10-chapter-Math.floor(i%10/2));
     return stage;
   }
   return Array.from({length:40},(_,i)=>build(i));

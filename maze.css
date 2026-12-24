@@ -1,0 +1,91 @@
+/* v109 보물 미로 */
+.tm-field{position:relative;overflow:hidden;background:#dfe6c8;isolation:isolate;border-radius:18px;height:clamp(300px,96vw,520px);touch-action:manipulation}
+.tm-field::before{content:"";position:absolute;inset:-30px;background:var(--map) center/cover;filter:blur(16px) saturate(1.05);z-index:-1}
+.tm-view{position:absolute;inset:0;overflow:hidden;display:flex;scrollbar-width:none}
+.tm-view.zoomed{overflow:auto;-webkit-overflow-scrolling:touch}.tm-view::-webkit-scrollbar{display:none}
+.tm-world{position:relative;flex:none;margin:auto;user-select:none;-webkit-user-select:none}
+.tm-art,.tm-paint,.tm-fog,.tm-props,.tm-things,.tm-pins{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.tm-art{max-width:none}.tm-art.flip{transform:scaleX(-1)}
+.tm-paint{z-index:10}.tm-props{z-index:20}.tm-fog{z-index:60}.tm-things{z-index:70}.tm-shade{z-index:75}.tm-pet{z-index:79}.tm-lumi{z-index:80!important}.tm-pins{z-index:90}
+.tm-fog[hidden]{display:none}
+html body #activityView .tm-world .tm-lumi{left:0;top:0;width:calc(122px*var(--tm));will-change:transform}
+.tm-lumi.inside{opacity:0;transition:opacity .12s}
+.tm-shade{position:absolute;left:0;top:0;width:calc(52px*var(--tm));height:calc(20px*var(--tm));translate:-50% -50%;border-radius:50%;background:radial-gradient(#3b2a1ca0,#3b2a1c00 70%);pointer-events:none}
+.tm-pet{position:absolute;left:0;top:0;width:calc(52px*var(--tm));pointer-events:none}
+.tm-block{position:absolute;translate:-50% -62%;width:calc(88px*var(--tm));pointer-events:none;filter:drop-shadow(0 calc(5px*var(--tm)) calc(4px*var(--tm)) #2b1c1059)}
+.tm-block>img:first-child{display:block;width:100%}
+.tm-block.fallen{width:calc(74px*var(--tm))}
+.tm-block.lock,.tm-block.magic{width:calc(92px*var(--tm));transition:opacity .5s,scale .5s}
+.tm-block.magic>img:first-child{filter:hue-rotate(215deg) saturate(1.7) brightness(1.08)}
+.tm-block.open{opacity:0;scale:.7}
+.tm-badge{position:absolute;left:50%;top:-6%;width:calc(34px*var(--tm));height:calc(34px*var(--tm));translate:-50% -30%;display:grid;place-items:center;border-radius:50%;background:#c98a1e;color:#fff8e2;border:calc(3px*var(--tm)) solid #fff8e2;box-shadow:0 2px 6px #0005}
+.tm-badge.gem{background:#2c86d8}.tm-badge svg{width:68%;height:68%}
+.tm-field[data-region=palace] .tm-block img[src*=rocks]{filter:hue-rotate(215deg) saturate(.65) brightness(1.02)}
+.tm-note{position:absolute;translate:-50% -50%;white-space:nowrap;padding:3px 9px;border-radius:11px;background:#fff6dcf2;color:#7a4320;font-size:clamp(11px,calc(15px*var(--tm)),15px);font-weight:800;box-shadow:0 2px 5px #0003}
+.tm-item{position:absolute;width:calc(62px*var(--tm));aspect-ratio:1;translate:-50% -50%;pointer-events:none}
+.tm-item[hidden]{display:none}
+.tm-item::before{content:"";position:absolute;left:50%;top:58%;width:150%;aspect-ratio:1.75;translate:-50% -50%;border-radius:50%;background:radial-gradient(closest-side,#fffbe0 0 26%,var(--glow,#ffc93c) 60%,transparent);border:0;animation:tm-glow 2s ease-in-out infinite}
+.tm-item.gem{--glow:#55c8ff}
+.tm-item::after{content:"";position:absolute;left:50%;top:58%;width:96%;aspect-ratio:1.85;translate:-50% -50%;border-radius:50%;border:calc(3.5px*var(--tm)) solid #fffef4;box-sizing:border-box}
+.tm-item>img{position:absolute;left:50%;bottom:44%;height:122%;max-width:none;translate:-50% 0;z-index:1;animation:tm-float 2.4s ease-in-out infinite;transition:filter .5s,opacity .5s}
+.tm-item.gem>img{height:98%}
+.tm-item.veiled>img{filter:brightness(0) opacity(.32)}
+.tm-item.veiled::after{opacity:.4}
+.tm-item.nudge>img{animation:tm-nudge .55s 2}
+.tm-chest{width:calc(76px*var(--tm))}
+.tm-chest>img{height:134%;bottom:28%;animation:none}
+.tm-chest .opened{opacity:0}
+.tm-chest::before,.tm-chest::after{opacity:0;transition:opacity .5s}
+.tm-chest:not(.ready,.open)>img:first-child{filter:saturate(.72) brightness(.94)}
+.tm-chest.ready::before,.tm-chest.ready::after,.tm-chest.open::before{opacity:1}
+.tm-chest.ready>img:first-child{animation:tm-jiggle 1.7s ease-in-out infinite}
+.tm-chest.open>img:first-child{opacity:0}.tm-chest.open .opened{opacity:1;animation:tm-open .6s cubic-bezier(.3,1.7,.5,1)}
+.tm-chest.open::before{width:230%;animation:tm-glow .8s ease-in-out infinite}
+html body #activityView .tm-pins .tm-pin{position:absolute;translate:-50% -50%;width:max(48px,calc(60px*var(--tm)));height:max(48px,calc(60px*var(--tm)));min-width:0;min-height:0;padding:0;border-radius:50%;pointer-events:auto;display:grid;place-items:center;background:radial-gradient(circle at 40% 30%,#3f9b74,#1f6b4e);border:4px solid #fffdf0;color:#fff;box-shadow:0 0 0 4px #ffe48acc,0 5px 10px #0005;cursor:pointer;animation:tm-pin 1.6s ease-in-out infinite}
+html body #activityView .tm-pins .tm-pin svg{width:56%;height:56%;filter:none;padding:0;border:0;box-shadow:none}
+html body #activityView .tm-pins .tm-pin.over{width:max(64px,calc(92px*var(--tm)));height:max(64px,calc(92px*var(--tm)));background:transparent;border:4px dashed #1f7a57;box-shadow:0 0 0 3px #fffdf0b0}
+html body #activityView .tm-pins .tm-pin.shut{background:radial-gradient(circle at 40% 30%,#9a8f86,#6d625a);box-shadow:0 4px 8px #0004;animation:none}
+html body #activityView .tm-pins .tm-pin.shut.over{background:transparent;border-color:#8b7d72}
+html body #activityView .tm-pins .tm-pin.far:not(.shut){opacity:.55;animation:none}
+html body #activityView .tm-pins .tm-pin.hinted{box-shadow:0 0 0 7px #ffd43b,0 0 26px 12px #ffd43bb0;animation:tm-hint .7s ease-in-out infinite}
+.tm-cost{position:absolute;translate:-50% -50%;min-width:24px;padding:1px 6px;text-align:center;border-radius:10px;background:#fffbe9;color:#5a3a1c;border:2px solid #c9a36a;font-weight:800;font-size:clamp(13px,calc(17px*var(--tm)),18px);line-height:1.35}
+.tm-fly{position:fixed;z-index:2147483000;pointer-events:none}
+.tm-message{margin:0;font-weight:800;font-size:17px;line-height:1.4;min-height:1.4em}
+.tm-tallies{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:7px;margin-top:8px}
+.tm-tally{display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 4px;border-radius:14px;background:#eef2fa;line-height:1.25}
+.tm-tally i{display:grid;place-items:center;height:38px;color:#2f7d5b}.tm-tally i img{height:38px}.tm-tally i svg{height:30px;width:30px}
+.tm-tally small{font-size:13px;font-weight:600}.tm-tally b{font-size:17px}
+.tm-tally:not(.ok,[data-kind=steps]) i img{opacity:.55;filter:grayscale(.45)}
+.tm-tally.ok{background:#dff3e6}.tm-tally.low{background:#ffe3dc}.tm-tally.pop{animation:tm-pop .45s cubic-bezier(.3,1.7,.5,1)}
+.tm-stars{margin:8px 0 0!important;font-size:14px!important;color:#6a5a43!important;text-align:center}
+html body #activityView .tm-tip .maze-goals span{font-size:15px;color:#354760!important;text-align:left}
+@media(max-aspect-ratio:1/1){html body #activityView .tm-tip .maze-goals span{text-align:center}}
+html body #activityView .activity-toolbar .tm-hint{background:#fff2c4;border-color:#e2b64c}
+html body #activityView .activity-toolbar .tm-wait{background:#ffe1cc;border-color:#dd8a4f}
+html body #activityView .activity-toolbar [hidden]{display:none!important}
+.activity-toolbar .nudge{animation:tm-nudge .55s 2}
+@keyframes tm-float{50%{transform:translateY(-9%)}}
+@keyframes tm-glow{50%{opacity:.62;transform:scale(.93)}}
+@keyframes tm-pin{50%{transform:scale(1.09)}}
+@keyframes tm-hint{50%{transform:scale(1.2)}}
+@keyframes tm-jiggle{0%,70%,100%{transform:none}76%{transform:rotate(-5deg) translateY(-5%)}84%{transform:rotate(5deg) translateY(-5%)}92%{transform:rotate(-2deg)}}
+@keyframes tm-open{from{transform:scale(.8)}}
+@keyframes tm-nudge{25%{transform:translateX(-5px) scale(1.06)}75%{transform:translateX(5px) scale(1.06)}}
+@keyframes tm-pop{40%{transform:scale(1.14)}}
+@media(prefers-reduced-motion:reduce){.tm-field *,.tm-tally{animation:none!important}}
+/* 패드와 컴퓨터: 지도는 왼쪽 가득, 안내는 오른쪽 */
+html body.play #activityView[data-game=maze] .activity-body:has(.tm-field){grid-template:"top top" auto "field status" auto "field tools" auto "field tip" minmax(0,1fr)/minmax(0,1fr) 236px!important}
+html body.play .tm-field{grid-area:field;height:100%!important;border-radius:0;min-height:0}
+html body.play #activityView[data-game=maze] .tm-status{margin:12px 14px 0!important}
+html body.play .tm-tallies{grid-template-columns:1fr 1fr}
+html body.play #activityView[data-game=maze] .activity-toolbar .tm-wide{display:none!important}
+@media(max-aspect-ratio:1/1){
+ html body.play #activityView[data-game=maze] .activity-body:has(.tm-field){grid-template:"top" auto "status" auto "field" minmax(0,1fr) "tools" auto "tip" auto/minmax(0,1fr)!important}
+ html body.play #activityView[data-game=maze] .tm-status{margin:10px 14px!important;display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:14px}
+ html body.play .tm-tallies{display:flex;margin:0}html body.play .tm-tally{min-width:86px}
+ html body.play #activityView[data-game=maze] .activity-toolbar{flex-direction:row!important;padding:12px 14px 4px!important}
+ html body.play #activityView[data-game=maze] .tm-tip{margin:6px 14px 12px!important}
+}
+@media(max-width:699px){.tm-tallies{grid-template-columns:repeat(4,1fr)}.tm-message{font-size:16px;text-align:center}.tm-tally{padding:5px 2px}.tm-tally i,.tm-tally i img{height:28px}.tm-tally b{font-size:14px}}
+/* 모험 지도 */
+#adventureView .node-sign{z-index:2}

@@ -2,83 +2,84 @@
 // 같은 날에는 모든 아이가 같은 문제를 받아요. 보상은 아이마다 하루 한 번이에요.
 import {Chess} from './vendor/chess.js';
 import {state,saveState,today,toast,collectStickers,leaveOtherScreens,weeklyEvent,announceWeekly} from './kingdom.js';
+import {clayPiece} from './rule-demo.js';
 import {speakLumi,stopLumi} from './lumi.js';
 import {playVictorySound,preparePlacementSound,playPlacementSound} from './sound.js';
 
 const byId=id=>document.getElementById(id);
 // 모두 체스 규칙 엔진으로 '한 수에 체크메이트가 있다'는 것을 확인한 국면이에요.
 const CHESS_PUZZLES=[
-  {fen:'6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1',tip:'흑 킹이 자기 폰들 때문에 도망갈 곳이 없어. 맨 윗줄을 노려 봐.'},
-  {fen:'4k3/8/4K3/8/8/8/8/R7 w - - 0 1',tip:'백 킹이 흑 킹 앞을 막고 있어. 룩으로 맨 윗줄을 공격해 봐.'},
-  {fen:'k7/8/1K6/8/8/8/8/7Q w - - 0 1',tip:'흑 킹은 구석에 있어. 퀸으로 킹이 숨을 칸을 모두 막아 봐.'},
-  {fen:'7k/R7/8/8/8/8/8/1R4K1 w - - 0 1',tip:'룩 하나는 일곱째 줄을 지키고 있어. 다른 룩은 어디로 갈까?'},
-  {fen:'r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR w KQkq - 0 1',tip:'비숍과 퀸이 함께 노리는 약한 칸이 있어.'},
-  {fen:'7k/8/6K1/8/8/8/8/Q7 w - - 0 1',tip:'백 킹이 흑 킹 가까이 와 있어. 퀸이 킹을 도와줄 수 있어.'},
-  {fen:'6k1/5ppp/8/8/8/8/5PPP/1Q4K1 w - - 0 1',tip:'흑 킹 앞의 폰들이 오히려 길을 막고 있어.'},
-  {fen:'k7/6R1/8/8/8/8/8/5R1K w - - 0 1',tip:'룩 두 개가 사다리처럼 함께 움직여.'},
-  {fen:'kr6/pp6/8/1N6/8/8/8/6K1 w - - 0 1',tip:'흑 킹이 자기 말에 둘러싸여 있어. 나이트는 말을 뛰어넘을 수 있어!'},
-  {fen:'6rk/6pp/8/6N1/8/8/8/6K1 w - - 0 1',tip:'나이트 한 마리로 끝낼 수 있어. 숨 막힌 킹을 찾아봐.'},
-  {fen:'7k/7p/5N2/8/8/8/8/6RK w - - 0 1',tip:'나이트가 지키는 칸으로 룩이 들어가면 어떻게 될까?'},
-  {fen:'3k4/3P4/3K4/8/8/8/8/7R w - - 0 1',tip:'폰과 킹이 흑 킹을 붙잡고 있어. 이제 룩 차례야.'},
-  {fen:'rnbqkbnr/ppppp2p/5p2/6p1/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 1',tip:'흑이 킹 옆의 폰을 너무 많이 움직였어. 퀸이 비스듬히 갈 수 있어.'},
-  {fen:'7k/5Q2/6K1/8/8/8/8/8 w - - 0 1',tip:'체크메이트가 되는 칸이 여러 개야. 하나만 찾으면 돼!'},
+  {fen:'6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1',tip:'흑 킹이 자기 폰들 때문에 도망갈 곳이 없어요. 맨 윗줄을 노려 봐요.'},
+  {fen:'4k3/8/4K3/8/8/8/8/R7 w - - 0 1',tip:'백 킹이 흑 킹 앞을 막고 있어요. 룩으로 맨 윗줄을 공격해 봐요.'},
+  {fen:'k7/8/1K6/8/8/8/8/7Q w - - 0 1',tip:'흑 킹은 구석에 있어요. 퀸으로 킹이 숨을 칸을 모두 막아 봐요.'},
+  {fen:'7k/R7/8/8/8/8/8/1R4K1 w - - 0 1',tip:'룩 하나는 일곱째 줄을 지키고 있어요. 다른 룩은 어디로 갈까요?'},
+  {fen:'r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR w KQkq - 0 1',tip:'비숍과 퀸이 함께 노리는 약한 칸이 있어요.'},
+  {fen:'7k/8/6K1/8/8/8/8/Q7 w - - 0 1',tip:'백 킹이 흑 킹 가까이 와 있어요. 퀸이 킹을 도와줄 수 있어요.'},
+  {fen:'6k1/5ppp/8/8/8/8/5PPP/1Q4K1 w - - 0 1',tip:'흑 킹 앞의 폰들이 오히려 길을 막고 있어요.'},
+  {fen:'k7/6R1/8/8/8/8/8/5R1K w - - 0 1',tip:'룩 두 개가 사다리처럼 함께 움직여요.'},
+  {fen:'kr6/pp6/8/1N6/8/8/8/6K1 w - - 0 1',tip:'흑 킹이 자기 말에 둘러싸여 있어요. 나이트는 말을 뛰어넘어요!'},
+  {fen:'6rk/6pp/8/6N1/8/8/8/6K1 w - - 0 1',tip:'나이트 한 마리로 끝낼 수 있어요. 숨 막힌 킹을 찾아봐요.'},
+  {fen:'7k/7p/5N2/8/8/8/8/6RK w - - 0 1',tip:'나이트가 지키는 칸으로 룩이 들어가면 어떻게 될까요?'},
+  {fen:'3k4/3P4/3K4/8/8/8/8/7R w - - 0 1',tip:'폰과 킹이 흑 킹을 붙잡고 있어요. 룩의 차례예요.'},
+  {fen:'rnbqkbnr/ppppp2p/5p2/6p1/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 1',tip:'흑이 킹 옆의 폰을 너무 많이 움직였어요. 퀸이 비스듬히 갈 수 있어요.'},
+  {fen:'7k/5Q2/6K1/8/8/8/8/8 w - - 0 1',tip:'체크메이트가 되는 칸이 여러 개예요. 하나만 찾으면 돼요!'},
   // 아래 56문제는 체스 규칙 엔진으로 '흑은 체크가 아니고, 백의 체크메이트 수가 1~2개'인 것만 골라 만든 국면이에요.
-  {fen:'5R2/8/8/8/1R6/8/8/k1K5 w - - 0 1',tip:'흑 킹이 구석에 갇혀 있어. 룩으로 킹이 있는 줄을 공격해 봐. 다른 말이 도망갈 칸을 지키고 있어.'},
-  {fen:'k7/p2R4/8/8/8/8/6K1/2Q5 w - - 0 1',tip:'흑 킹이 구석에 갇혀 있어. 퀸으로 킹이 도망갈 칸을 모두 막아 봐.'},
-  {fen:'5K2/7k/8/8/8/8/6Q1/8 w - - 0 1',tip:'흑 킹이 가장자리에 있어. 퀸으로 킹이 도망갈 칸을 모두 막아 봐.'},
-  {fen:'1k6/ppp5/2Q5/8/5K2/8/5B2/8 w - - 0 1',tip:'흑 킹이 가장자리에 있어. 퀸으로 킹이 도망갈 칸을 모두 막아 봐.'},
-  {fen:'8/4N3/8/8/8/4Q3/k1K5/8 w - - 0 1',tip:'흑 킹이 가장자리에 있어. 퀸으로 킹이 도망갈 칸을 모두 막아 봐.'},
-  {fen:'1k6/5R2/8/3R4/8/4K3/8/8 w - - 0 1',tip:'흑 킹이 가장자리에 있어. 룩으로 킹이 있는 줄을 공격해 봐. 다른 말이 도망갈 칸을 지키고 있어.'},
-  {fen:'8/8/2N5/2R5/k7/1NK5/8/8 w - - 0 1',tip:'흑 킹이 가장자리에 있어. 룩으로 킹이 있는 줄을 공격해 봐. 다른 말이 도망갈 칸을 지키고 있어.'},
-  {fen:'1k6/pppR2K1/R7/8/8/8/8/8 w - - 0 1',tip:'흑 킹이 가장자리에 있어. 룩으로 킹이 있는 줄을 공격해 봐. 다른 말이 도망갈 칸을 지키고 있어.'},
-  {fen:'3k4/2ppp3/8/8/8/6QK/3N4/8 w - - 0 1',tip:'흑 킹이 가장자리에 있어. 퀸으로 킹이 도망갈 칸을 모두 막아 봐.'},
-  {fen:'7k/6pp/8/8/8/8/3Q4/K7 w - - 0 1',tip:'흑 킹이 구석에 갇혀 있어. 퀸으로 킹이 도망갈 칸을 모두 막아 봐.'},
-  {fen:'8/3K4/8/8/8/2Q5/6R1/3k4 w - - 0 1',tip:'흑 킹이 가장자리에 있어. 퀸으로 킹이 도망갈 칸을 모두 막아 봐.'},
-  {fen:'8/3R4/8/5K2/8/8/5Q2/7k w - - 0 1',tip:'흑 킹이 구석에 갇혀 있어. 룩으로 킹이 있는 줄을 공격해 봐. 다른 말이 도망갈 칸을 지키고 있어.'},
-  {fen:'8/8/2Q5/B4K1k/8/8/8/8 w - - 0 1',tip:'흑 킹이 가장자리에 있어. 퀸으로 킹이 도망갈 칸을 모두 막아 봐.'},
-  {fen:'8/K7/3B4/5B2/1N6/8/8/k7 w - - 0 1',tip:'흑 킹이 구석에 갇혀 있어. 비숍의 긴 대각선을 살펴봐.'},
-  {fen:'k7/8/1R6/8/8/8/3R4/1K6 w - - 0 1',tip:'흑 킹이 구석에 갇혀 있어. 룩으로 킹이 있는 줄을 공격해 봐. 다른 말이 도망갈 칸을 지키고 있어.'},
-  {fen:'6k1/5ppp/8/8/1K6/4Q3/8/8 w - - 0 1',tip:'흑 킹이 가장자리에 있어. 퀸으로 킹이 도망갈 칸을 모두 막아 봐.'},
-  {fen:'3k4/2ppp3/8/8/8/6R1/8/6K1 w - - 0 1',tip:'흑 킹이 가장자리에 있어. 룩으로 킹이 있는 줄을 공격해 봐. 다른 말이 도망갈 칸을 지키고 있어.'},
-  {fen:'6k1/5ppp/8/4N3/8/2N5/3R2K1/8 w - - 0 1',tip:'흑 킹이 가장자리에 있어. 룩으로 킹이 있는 줄을 공격해 봐. 다른 말이 도망갈 칸을 지키고 있어.'},
-  {fen:'k7/pp6/8/4B3/8/8/5R2/6K1 w - - 0 1',tip:'흑 킹이 구석에 갇혀 있어. 룩으로 킹이 있는 줄을 공격해 봐. 다른 말이 도망갈 칸을 지키고 있어.'},
-  {fen:'k7/pp6/5N2/8/4K3/8/7Q/8 w - - 0 1',tip:'흑 킹이 구석에 갇혀 있어. 퀸으로 킹이 도망갈 칸을 모두 막아 봐.'},
-  {fen:'k7/ppR5/8/6K1/8/8/8/8 w - - 0 1',tip:'흑 킹이 구석에 갇혀 있어. 룩으로 킹이 있는 줄을 공격해 봐. 다른 말이 도망갈 칸을 지키고 있어.'},
-  {fen:'k7/pp6/8/8/8/4K3/Q1R5/8 w - - 0 1',tip:'흑 킹이 구석에 갇혀 있어. 퀸으로 킹이 도망갈 칸을 모두 막아 봐.'},
-  {fen:'4k3/2Rppp2/8/8/1R6/8/8/4K3 w - - 0 1',tip:'흑 킹이 가장자리에 있어. 룩으로 킹이 있는 줄을 공격해 봐. 다른 말이 도망갈 칸을 지키고 있어.'},
-  {fen:'7Q/8/8/8/8/2K5/8/2k5 w - - 0 1',tip:'흑 킹이 가장자리에 있어. 퀸으로 킹이 도망갈 칸을 모두 막아 봐.'},
-  {fen:'4k3/2Q1pp2/8/8/8/N3K3/8/8 w - - 0 1',tip:'흑 킹이 가장자리에 있어. 퀸으로 킹이 도망갈 칸을 모두 막아 봐.'},
-  {fen:'1K1k4/3pp3/8/6R1/8/1Q6/8/8 w - - 0 1',tip:'흑 킹이 가장자리에 있어. 룩으로 킹이 있는 줄을 공격해 봐. 다른 말이 도망갈 칸을 지키고 있어.'},
-  {fen:'3k4/6R1/5K2/4Q3/8/8/8/8 w - - 0 1',tip:'흑 킹이 가장자리에 있어. 퀸으로 킹이 도망갈 칸을 모두 막아 봐.'},
-  {fen:'8/8/1R6/8/8/2K5/R7/4k3 w - - 0 1',tip:'흑 킹이 가장자리에 있어. 룩으로 킹이 있는 줄을 공격해 봐. 다른 말이 도망갈 칸을 지키고 있어.'},
-  {fen:'k7/8/8/1R6/3K4/8/8/4Q3 w - - 0 1',tip:'흑 킹이 구석에 갇혀 있어. 퀸으로 킹이 도망갈 칸을 모두 막아 봐.'},
-  {fen:'K6k/1N3Qpp/8/8/8/8/8/8 w - - 0 1',tip:'흑 킹이 구석에 갇혀 있어. 퀸으로 킹이 도망갈 칸을 모두 막아 봐.'},
-  {fen:'7k/1R6/8/5R2/8/8/7K/8 w - - 0 1',tip:'흑 킹이 구석에 갇혀 있어. 룩으로 킹이 있는 줄을 공격해 봐. 다른 말이 도망갈 칸을 지키고 있어.'},
-  {fen:'8/5K1k/8/8/8/8/5RR1/8 w - - 0 1',tip:'흑 킹이 가장자리에 있어. 룩으로 킹이 있는 줄을 공격해 봐. 다른 말이 도망갈 칸을 지키고 있어.'},
-  {fen:'1k6/ppp5/8/8/8/3R4/4K3/8 w - - 0 1',tip:'흑 킹이 가장자리에 있어. 룩으로 킹이 있는 줄을 공격해 봐. 다른 말이 도망갈 칸을 지키고 있어.'},
-  {fen:'6k1/1RN2ppp/8/6N1/8/8/3K4/8 w - - 0 1',tip:'흑 킹이 가장자리에 있어. 룩으로 킹이 있는 줄을 공격해 봐. 다른 말이 도망갈 칸을 지키고 있어.'},
-  {fen:'3R4/8/8/4N3/2N2K1k/8/8/8 w - - 0 1',tip:'흑 킹이 가장자리에 있어. 룩으로 킹이 있는 줄을 공격해 봐. 다른 말이 도망갈 칸을 지키고 있어.'},
-  {fen:'8/8/8/8/8/K7/3Q4/1k6 w - - 0 1',tip:'흑 킹이 가장자리에 있어. 퀸으로 킹이 도망갈 칸을 모두 막아 봐.'},
-  {fen:'8/8/3N4/8/8/5K2/1R4N1/5k2 w - - 0 1',tip:'흑 킹이 가장자리에 있어. 룩으로 킹이 있는 줄을 공격해 봐. 다른 말이 도망갈 칸을 지키고 있어.'},
-  {fen:'1k6/ppp5/8/1QK5/8/8/3N4/8 w - - 0 1',tip:'흑 킹이 가장자리에 있어. 퀸으로 킹이 도망갈 칸을 모두 막아 봐.'},
-  {fen:'6Q1/8/8/2B5/8/3K4/8/7k w - - 0 1',tip:'흑 킹이 구석에 갇혀 있어. 퀸으로 킹이 도망갈 칸을 모두 막아 봐.'},
-  {fen:'8/8/7k/8/6Q1/2K5/R7/8 w - - 0 1',tip:'흑 킹이 가장자리에 있어. 룩으로 킹이 있는 줄을 공격해 봐. 다른 말이 도망갈 칸을 지키고 있어.'},
-  {fen:'8/Q7/8/7k/N4K2/8/8/8 w - - 0 1',tip:'흑 킹이 가장자리에 있어. 퀸으로 킹이 도망갈 칸을 모두 막아 봐.'},
-  {fen:'1Q6/8/8/8/k7/8/2RK4/8 w - - 0 1',tip:'흑 킹이 가장자리에 있어. 룩으로 킹이 있는 줄을 공격해 봐. 다른 말이 도망갈 칸을 지키고 있어.'},
-  {fen:'1k6/p1p3N1/K1Q5/8/8/8/8/8 w - - 0 1',tip:'흑 킹이 가장자리에 있어. 퀸으로 킹이 도망갈 칸을 모두 막아 봐.'},
-  {fen:'8/8/N7/8/1R6/7K/8/7k w - - 0 1',tip:'흑 킹이 구석에 갇혀 있어. 룩으로 킹이 있는 줄을 공격해 봐. 다른 말이 도망갈 칸을 지키고 있어.'},
-  {fen:'1k6/pppR4/8/8/8/5K2/8/6R1 w - - 0 1',tip:'흑 킹이 가장자리에 있어. 룩으로 킹이 있는 줄을 공격해 봐. 다른 말이 도망갈 칸을 지키고 있어.'},
-  {fen:'6K1/1R6/8/8/k7/8/3R4/8 w - - 0 1',tip:'흑 킹이 가장자리에 있어. 룩으로 킹이 있는 줄을 공격해 봐. 다른 말이 도망갈 칸을 지키고 있어.'},
-  {fen:'k7/pp6/8/8/5Q2/8/8/4K3 w - - 0 1',tip:'흑 킹이 구석에 갇혀 있어. 퀸으로 킹이 도망갈 칸을 모두 막아 봐.'},
-  {fen:'B7/k5K1/8/8/8/8/6Q1/8 w - - 0 1',tip:'흑 킹이 가장자리에 있어. 퀸으로 킹이 도망갈 칸을 모두 막아 봐.'},
-  {fen:'7k/6pp/8/8/1Q6/8/5B2/3K4 w - - 0 1',tip:'흑 킹이 구석에 갇혀 있어. 퀸으로 킹이 도망갈 칸을 모두 막아 봐.'},
-  {fen:'8/4N3/k1K1Q3/8/8/8/8/8 w - - 0 1',tip:'흑 킹이 가장자리에 있어. 퀸으로 킹이 도망갈 칸을 모두 막아 봐.'},
-  {fen:'3k4/8/2KB4/8/1Q6/8/8/8 w - - 0 1',tip:'흑 킹이 가장자리에 있어. 퀸으로 킹이 도망갈 칸을 모두 막아 봐.'},
-  {fen:'6R1/8/7k/8/8/3R4/3K4/8 w - - 0 1',tip:'흑 킹이 가장자리에 있어. 룩으로 킹이 있는 줄을 공격해 봐. 다른 말이 도망갈 칸을 지키고 있어.'},
-  {fen:'8/5R2/3B4/8/8/5K1k/8/8 w - - 0 1',tip:'흑 킹이 가장자리에 있어. 룩으로 킹이 있는 줄을 공격해 봐. 다른 말이 도망갈 칸을 지키고 있어.'},
-  {fen:'8/8/5K1k/8/4B3/8/3R4/8 w - - 0 1',tip:'흑 킹이 가장자리에 있어. 룩으로 킹이 있는 줄을 공격해 봐. 다른 말이 도망갈 칸을 지키고 있어.'},
-  {fen:'3k4/8/3K4/8/8/8/8/7R w - - 0 1',tip:'흑 킹이 가장자리에 있어. 룩으로 킹이 있는 줄을 공격해 봐. 다른 말이 도망갈 칸을 지키고 있어.'},
-  {fen:'K6k/6pp/4R3/8/8/8/7Q/8 w - - 0 1',tip:'흑 킹이 구석에 갇혀 있어. 룩으로 킹이 있는 줄을 공격해 봐. 다른 말이 도망갈 칸을 지키고 있어.'},
+  {fen:'5R2/8/8/8/1R6/8/8/k1K5 w - - 0 1',tip:'흑 킹이 구석에 갇혀 있어요. 룩으로 킹이 있는 줄을 공격해 봐요. 다른 말이 도망갈 칸을 지키고 있어요.'},
+  {fen:'k7/p2R4/8/8/8/8/6K1/2Q5 w - - 0 1',tip:'흑 킹이 구석에 갇혀 있어요. 퀸으로 킹이 도망갈 칸을 모두 막아 봐요.'},
+  {fen:'5K2/7k/8/8/8/8/6Q1/8 w - - 0 1',tip:'흑 킹이 가장자리에 있어요. 퀸으로 킹이 도망갈 칸을 모두 막아 봐요.'},
+  {fen:'1k6/ppp5/2Q5/8/5K2/8/5B2/8 w - - 0 1',tip:'흑 킹이 가장자리에 있어요. 퀸으로 킹이 도망갈 칸을 모두 막아 봐요.'},
+  {fen:'8/4N3/8/8/8/4Q3/k1K5/8 w - - 0 1',tip:'흑 킹이 가장자리에 있어요. 퀸으로 킹이 도망갈 칸을 모두 막아 봐요.'},
+  {fen:'1k6/5R2/8/3R4/8/4K3/8/8 w - - 0 1',tip:'흑 킹이 가장자리에 있어요. 룩으로 킹이 있는 줄을 공격해 봐요. 다른 말이 도망갈 칸을 지키고 있어요.'},
+  {fen:'8/8/2N5/2R5/k7/1NK5/8/8 w - - 0 1',tip:'흑 킹이 가장자리에 있어요. 룩으로 킹이 있는 줄을 공격해 봐요. 다른 말이 도망갈 칸을 지키고 있어요.'},
+  {fen:'1k6/pppR2K1/R7/8/8/8/8/8 w - - 0 1',tip:'흑 킹이 가장자리에 있어요. 룩으로 킹이 있는 줄을 공격해 봐요. 다른 말이 도망갈 칸을 지키고 있어요.'},
+  {fen:'3k4/2ppp3/8/8/8/6QK/3N4/8 w - - 0 1',tip:'흑 킹이 가장자리에 있어요. 퀸으로 킹이 도망갈 칸을 모두 막아 봐요.'},
+  {fen:'7k/6pp/8/8/8/8/3Q4/K7 w - - 0 1',tip:'흑 킹이 구석에 갇혀 있어요. 퀸으로 킹이 도망갈 칸을 모두 막아 봐요.'},
+  {fen:'8/3K4/8/8/8/2Q5/6R1/3k4 w - - 0 1',tip:'흑 킹이 가장자리에 있어요. 퀸으로 킹이 도망갈 칸을 모두 막아 봐요.'},
+  {fen:'8/3R4/8/5K2/8/8/5Q2/7k w - - 0 1',tip:'흑 킹이 구석에 갇혀 있어요. 룩으로 킹이 있는 줄을 공격해 봐요. 다른 말이 도망갈 칸을 지키고 있어요.'},
+  {fen:'8/8/2Q5/B4K1k/8/8/8/8 w - - 0 1',tip:'흑 킹이 가장자리에 있어요. 퀸으로 킹이 도망갈 칸을 모두 막아 봐요.'},
+  {fen:'8/K7/3B4/5B2/1N6/8/8/k7 w - - 0 1',tip:'흑 킹이 구석에 갇혀 있어요. 비숍의 긴 대각선을 살펴봐요.'},
+  {fen:'k7/8/1R6/8/8/8/3R4/1K6 w - - 0 1',tip:'흑 킹이 구석에 갇혀 있어요. 룩으로 킹이 있는 줄을 공격해 봐요. 다른 말이 도망갈 칸을 지키고 있어요.'},
+  {fen:'6k1/5ppp/8/8/1K6/4Q3/8/8 w - - 0 1',tip:'흑 킹이 가장자리에 있어요. 퀸으로 킹이 도망갈 칸을 모두 막아 봐요.'},
+  {fen:'3k4/2ppp3/8/8/8/6R1/8/6K1 w - - 0 1',tip:'흑 킹이 가장자리에 있어요. 룩으로 킹이 있는 줄을 공격해 봐요. 다른 말이 도망갈 칸을 지키고 있어요.'},
+  {fen:'6k1/5ppp/8/4N3/8/2N5/3R2K1/8 w - - 0 1',tip:'흑 킹이 가장자리에 있어요. 룩으로 킹이 있는 줄을 공격해 봐요. 다른 말이 도망갈 칸을 지키고 있어요.'},
+  {fen:'k7/pp6/8/4B3/8/8/5R2/6K1 w - - 0 1',tip:'흑 킹이 구석에 갇혀 있어요. 룩으로 킹이 있는 줄을 공격해 봐요. 다른 말이 도망갈 칸을 지키고 있어요.'},
+  {fen:'k7/pp6/5N2/8/4K3/8/7Q/8 w - - 0 1',tip:'흑 킹이 구석에 갇혀 있어요. 퀸으로 킹이 도망갈 칸을 모두 막아 봐요.'},
+  {fen:'k7/ppR5/8/6K1/8/8/8/8 w - - 0 1',tip:'흑 킹이 구석에 갇혀 있어요. 룩으로 킹이 있는 줄을 공격해 봐요. 다른 말이 도망갈 칸을 지키고 있어요.'},
+  {fen:'k7/pp6/8/8/8/4K3/Q1R5/8 w - - 0 1',tip:'흑 킹이 구석에 갇혀 있어요. 퀸으로 킹이 도망갈 칸을 모두 막아 봐요.'},
+  {fen:'4k3/2Rppp2/8/8/1R6/8/8/4K3 w - - 0 1',tip:'흑 킹이 가장자리에 있어요. 룩으로 킹이 있는 줄을 공격해 봐요. 다른 말이 도망갈 칸을 지키고 있어요.'},
+  {fen:'7Q/8/8/8/8/2K5/8/2k5 w - - 0 1',tip:'흑 킹이 가장자리에 있어요. 퀸으로 킹이 도망갈 칸을 모두 막아 봐요.'},
+  {fen:'4k3/2Q1pp2/8/8/8/N3K3/8/8 w - - 0 1',tip:'흑 킹이 가장자리에 있어요. 퀸으로 킹이 도망갈 칸을 모두 막아 봐요.'},
+  {fen:'1K1k4/3pp3/8/6R1/8/1Q6/8/8 w - - 0 1',tip:'흑 킹이 가장자리에 있어요. 룩으로 킹이 있는 줄을 공격해 봐요. 다른 말이 도망갈 칸을 지키고 있어요.'},
+  {fen:'3k4/6R1/5K2/4Q3/8/8/8/8 w - - 0 1',tip:'흑 킹이 가장자리에 있어요. 퀸으로 킹이 도망갈 칸을 모두 막아 봐요.'},
+  {fen:'8/8/1R6/8/8/2K5/R7/4k3 w - - 0 1',tip:'흑 킹이 가장자리에 있어요. 룩으로 킹이 있는 줄을 공격해 봐요. 다른 말이 도망갈 칸을 지키고 있어요.'},
+  {fen:'k7/8/8/1R6/3K4/8/8/4Q3 w - - 0 1',tip:'흑 킹이 구석에 갇혀 있어요. 퀸으로 킹이 도망갈 칸을 모두 막아 봐요.'},
+  {fen:'K6k/1N3Qpp/8/8/8/8/8/8 w - - 0 1',tip:'흑 킹이 구석에 갇혀 있어요. 퀸으로 킹이 도망갈 칸을 모두 막아 봐요.'},
+  {fen:'7k/1R6/8/5R2/8/8/7K/8 w - - 0 1',tip:'흑 킹이 구석에 갇혀 있어요. 룩으로 킹이 있는 줄을 공격해 봐요. 다른 말이 도망갈 칸을 지키고 있어요.'},
+  {fen:'8/5K1k/8/8/8/8/5RR1/8 w - - 0 1',tip:'흑 킹이 가장자리에 있어요. 룩으로 킹이 있는 줄을 공격해 봐요. 다른 말이 도망갈 칸을 지키고 있어요.'},
+  {fen:'1k6/ppp5/8/8/8/3R4/4K3/8 w - - 0 1',tip:'흑 킹이 가장자리에 있어요. 룩으로 킹이 있는 줄을 공격해 봐요. 다른 말이 도망갈 칸을 지키고 있어요.'},
+  {fen:'6k1/1RN2ppp/8/6N1/8/8/3K4/8 w - - 0 1',tip:'흑 킹이 가장자리에 있어요. 룩으로 킹이 있는 줄을 공격해 봐요. 다른 말이 도망갈 칸을 지키고 있어요.'},
+  {fen:'3R4/8/8/4N3/2N2K1k/8/8/8 w - - 0 1',tip:'흑 킹이 가장자리에 있어요. 룩으로 킹이 있는 줄을 공격해 봐요. 다른 말이 도망갈 칸을 지키고 있어요.'},
+  {fen:'8/8/8/8/8/K7/3Q4/1k6 w - - 0 1',tip:'흑 킹이 가장자리에 있어요. 퀸으로 킹이 도망갈 칸을 모두 막아 봐요.'},
+  {fen:'8/8/3N4/8/8/5K2/1R4N1/5k2 w - - 0 1',tip:'흑 킹이 가장자리에 있어요. 룩으로 킹이 있는 줄을 공격해 봐요. 다른 말이 도망갈 칸을 지키고 있어요.'},
+  {fen:'1k6/ppp5/8/1QK5/8/8/3N4/8 w - - 0 1',tip:'흑 킹이 가장자리에 있어요. 퀸으로 킹이 도망갈 칸을 모두 막아 봐요.'},
+  {fen:'6Q1/8/8/2B5/8/3K4/8/7k w - - 0 1',tip:'흑 킹이 구석에 갇혀 있어요. 퀸으로 킹이 도망갈 칸을 모두 막아 봐요.'},
+  {fen:'8/8/7k/8/6Q1/2K5/R7/8 w - - 0 1',tip:'흑 킹이 가장자리에 있어요. 룩으로 킹이 있는 줄을 공격해 봐요. 다른 말이 도망갈 칸을 지키고 있어요.'},
+  {fen:'8/Q7/8/7k/N4K2/8/8/8 w - - 0 1',tip:'흑 킹이 가장자리에 있어요. 퀸으로 킹이 도망갈 칸을 모두 막아 봐요.'},
+  {fen:'1Q6/8/8/8/k7/8/2RK4/8 w - - 0 1',tip:'흑 킹이 가장자리에 있어요. 룩으로 킹이 있는 줄을 공격해 봐요. 다른 말이 도망갈 칸을 지키고 있어요.'},
+  {fen:'1k6/p1p3N1/K1Q5/8/8/8/8/8 w - - 0 1',tip:'흑 킹이 가장자리에 있어요. 퀸으로 킹이 도망갈 칸을 모두 막아 봐요.'},
+  {fen:'8/8/N7/8/1R6/7K/8/7k w - - 0 1',tip:'흑 킹이 구석에 갇혀 있어요. 룩으로 킹이 있는 줄을 공격해 봐요. 다른 말이 도망갈 칸을 지키고 있어요.'},
+  {fen:'1k6/pppR4/8/8/8/5K2/8/6R1 w - - 0 1',tip:'흑 킹이 가장자리에 있어요. 룩으로 킹이 있는 줄을 공격해 봐요. 다른 말이 도망갈 칸을 지키고 있어요.'},
+  {fen:'6K1/1R6/8/8/k7/8/3R4/8 w - - 0 1',tip:'흑 킹이 가장자리에 있어요. 룩으로 킹이 있는 줄을 공격해 봐요. 다른 말이 도망갈 칸을 지키고 있어요.'},
+  {fen:'k7/pp6/8/8/5Q2/8/8/4K3 w - - 0 1',tip:'흑 킹이 구석에 갇혀 있어요. 퀸으로 킹이 도망갈 칸을 모두 막아 봐요.'},
+  {fen:'B7/k5K1/8/8/8/8/6Q1/8 w - - 0 1',tip:'흑 킹이 가장자리에 있어요. 퀸으로 킹이 도망갈 칸을 모두 막아 봐요.'},
+  {fen:'7k/6pp/8/8/1Q6/8/5B2/3K4 w - - 0 1',tip:'흑 킹이 구석에 갇혀 있어요. 퀸으로 킹이 도망갈 칸을 모두 막아 봐요.'},
+  {fen:'8/4N3/k1K1Q3/8/8/8/8/8 w - - 0 1',tip:'흑 킹이 가장자리에 있어요. 퀸으로 킹이 도망갈 칸을 모두 막아 봐요.'},
+  {fen:'3k4/8/2KB4/8/1Q6/8/8/8 w - - 0 1',tip:'흑 킹이 가장자리에 있어요. 퀸으로 킹이 도망갈 칸을 모두 막아 봐요.'},
+  {fen:'6R1/8/7k/8/8/3R4/3K4/8 w - - 0 1',tip:'흑 킹이 가장자리에 있어요. 룩으로 킹이 있는 줄을 공격해 봐요. 다른 말이 도망갈 칸을 지키고 있어요.'},
+  {fen:'8/5R2/3B4/8/8/5K1k/8/8 w - - 0 1',tip:'흑 킹이 가장자리에 있어요. 룩으로 킹이 있는 줄을 공격해 봐요. 다른 말이 도망갈 칸을 지키고 있어요.'},
+  {fen:'8/8/5K1k/8/4B3/8/3R4/8 w - - 0 1',tip:'흑 킹이 가장자리에 있어요. 룩으로 킹이 있는 줄을 공격해 봐요. 다른 말이 도망갈 칸을 지키고 있어요.'},
+  {fen:'3k4/8/3K4/8/8/8/8/7R w - - 0 1',tip:'흑 킹이 가장자리에 있어요. 룩으로 킹이 있는 줄을 공격해 봐요. 다른 말이 도망갈 칸을 지키고 있어요.'},
+  {fen:'K6k/6pp/4R3/8/8/8/7Q/8 w - - 0 1',tip:'흑 킹이 구석에 갇혀 있어요. 룩으로 킹이 있는 줄을 공격해 봐요. 다른 말이 도망갈 칸을 지키고 있어요.'},
 ];
 const GLYPH={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
 const NAME={k:'킹',q:'퀸',r:'룩',b:'비숍',n:'나이트',p:'폰'};
@@ -131,7 +132,7 @@ function makeGomoku(n){
     for(let k=0;k<2;k++)grid[free()]=1;
     const wins=winningPoints(grid);
     const blackFive=grid.some((v,i)=>v===1&&runAt(grid,Math.floor(i/SIZE),i%SIZE,1)>=5);
-    if(wins.length&&!blackFive)return {grid,line:line.filter((_,k)=>k!==gap),tip:'흑돌 네 개가 한 줄로 서 있는 곳이 있어. 한 수로 다섯을 이어 봐!'};
+    if(wins.length&&!blackFive)return {grid,line:line.filter((_,k)=>k!==gap),tip:'흑돌 네 개가 한 줄로 서 있는 곳이 있어요. 한 수로 다섯을 이어 봐요!'};
   }
 }
 
@@ -145,7 +146,7 @@ dialog.innerHTML=`
   <div class="daily-board" data-board></div>
   <p class="daily-status" role="status" data-status></p>
   <div class="daily-done" data-done hidden></div>
-  <div class="menu-footer"><button type="button" data-hint>💡 힌트</button><button type="button" data-restart>처음부터</button></div>`;
+  <div class="menu-footer"><button type="button" data-hint>💡 힌트</button><button type="button" data-restart>처음부터</button><button type="button" data-practice hidden>🧩 연습 문제</button></div>`;
 document.body.append(dialog);
 const boardEl=dialog.querySelector('[data-board]');
 const statusEl=dialog.querySelector('[data-status]');
@@ -154,7 +155,10 @@ dialog.addEventListener('close',()=>stopLumi());
 let puzzle, game, grid, selected=null, hintLevel=0, wrong=0, solved=false, locked=false, practice=null, practiceCount=0;
 
 const sound=()=>byId('sound')?.checked;
-function say(text){statusEl.textContent=text}
+function say(text,readAloud=true){
+  statusEl.textContent=text;
+  if(readAloud&&dialog.open&&sound()&&text!=='정답!')speakLumi(text);
+}
 
 function start(mode){
   practice=mode==='practice'?practiceCount:mode==='again'?practice:null;
@@ -163,20 +167,29 @@ function start(mode){
   selected=null;hintLevel=0;wrong=0;solved=false;locked=false;
   dialog.querySelector('[data-done]').hidden=true;
   dialog.querySelector('[data-hint]').disabled=false;
+  const practiceButton=dialog.querySelector('[data-practice]');
+  practiceButton.hidden=!(practice!=null||st().daily.last===today());
+  practiceButton.textContent=practice!=null?'🧩 다른 문제':'🧩 연습 문제';
   const d=new Date();
   dialog.querySelector('[data-date]').textContent=practice!=null?'🧩 연습 문제 '+(practice+1)+' · 보석 없이 실력 쌓기':'🧩 오늘의 퍼즐 · '+(d.getMonth()+1)+'월 '+d.getDate()+'일';
   if(puzzle.type==='chess'){
     game=new Chess(puzzle.fen);
     dialog.querySelector('#dailyTitle').textContent='한 수로 체크메이트!';
-    dialog.querySelector('[data-goal]').textContent='백 차례야. 백 기물을 눌러 고르고, 흑 킹이 도망갈 수 없게 만드는 칸을 눌러 봐.';
+    dialog.querySelector('[data-goal]').textContent='백 차례예요. 백 기물을 눌러 고르고, 흑 킹이 도망갈 수 없게 만드는 칸을 눌러요.';
   }else{
     grid=[...puzzle.grid];
     dialog.querySelector('#dailyTitle').textContent='한 수로 다섯 잇기!';
-    dialog.querySelector('[data-goal]').textContent='흑 차례야. 흑돌 하나를 놓아 다섯 개를 한 줄로 이어 봐.';
+    dialog.querySelector('[data-goal]').textContent='흑 차례예요. 흑돌 하나를 놓아 다섯 개를 한 줄로 이어요.';
   }
   boardEl.dataset.type=puzzle.type;
-  say(practice!=null?'연습 문제야. 천천히 풀어 봐.':st().daily.last===today()?'오늘 퍼즐은 벌써 풀었어! 다시 풀어 봐도 좋아.':'천천히 생각해 봐. 막히면 힌트를 눌러!');
+  const notice=practice!=null?'연습 문제예요. 천천히 풀어 봐요.':
+    st().daily.last===today()?'오늘 퍼즐은 이미 풀었어요! 다시 풀어 봐도 좋아요.':null;
+  say(notice??'천천히 생각해 봐요. 막히면 힌트를 눌러요.',false);
+  dialog.dataset.voiceIntro=puzzle.type==='chess'
+    ?'오늘의 퍼즐이야. 한 수로 체크메이트! 백 차례야. 백 기물을 눌러 고르고, 흑 킹이 도망갈 수 없게 만드는 칸을 눌러 봐.'
+    :'오늘의 퍼즐이야. 한 수로 다섯 잇기! 흑 차례야. 흑돌 하나를 놓아 다섯 개를 한 줄로 이어 봐.';
   draw();
+  if(sound())speakLumi(notice??dialog.dataset.voiceIntro);
 }
 const st=()=>state();
 
@@ -196,7 +209,7 @@ function drawChess(){
     if(piece){
       const p=document.createElement('span');
       p.className='piece '+piece.color;
-      p.textContent=GLYPH[piece.type]+'︎';
+      clayPiece(p,(piece.color==='w'?{k:'♔',q:'♕',r:'♖',b:'♗',n:'♘',p:'♙'}:GLYPH)[piece.type]);
       b.append(p);
     }
     // 칸 이름(a~h, 1~8)을 판 가장자리에 작게 보여 줘요.
@@ -223,7 +236,11 @@ function tapChess(sq){
     if(move){play(move);return}
   }
   selected=piece&&piece.color==='w'&&sq!==selected?sq:null;
-  if(selected&&!game.moves({square:selected}).length){say(NAME[piece.type]+((NAME[piece.type].charCodeAt(NAME[piece.type].length-1)-0xac00)%28?'은':'는')+' 지금 움직일 수 없어. 다른 기물을 골라 봐.');selected=null}
+  if(selected&&!game.moves({square:selected}).length){
+    const topic=piece.type==='n'?'나이트는':NAME[piece.type]+'은';
+    say(topic+' 지금 움직일 수 없어요. 다른 기물을 골라 봐요.');
+    selected=null;
+  }
   draw();
 }
 function play(move){
@@ -234,8 +251,8 @@ function play(move){
   wrong++;
   locked=true;
   draw();
-  say(game.inCheck()?'체크는 맞아! 그런데 흑 킹이 아직 피할 수 있어.':'아쉬워. 그 수는 체크메이트가 아니야.');
-  setTimeout(()=>{game.undo();locked=false;if(wrong>=2&&!hintLevel)hintLevel=1;draw();if(wrong>=2)say('반짝이는 기물을 움직여 봐!')},1100);
+  say(game.inCheck()?'체크는 맞아요! 그런데 흑 킹이 아직 피할 수 있어요.':'아쉬워요. 그 수는 체크메이트가 아니에요.');
+  setTimeout(()=>{game.undo();locked=false;if(wrong>=2&&!hintLevel)hintLevel=1;draw();if(wrong>=2)say('반짝이는 기물을 움직여 봐요!')},1100);
 }
 
 function drawGomoku(){
@@ -260,17 +277,19 @@ function tapGomoku(i){
   if(sound()){preparePlacementSound();playPlacementSound('gomoku')}
   if(runAt(grid,Math.floor(i/SIZE),i%SIZE,1)>=5){draw();success();return}
   wrong++;locked=true;draw();
-  say('아쉬워. 거기는 다섯이 되지 않아.');
-  setTimeout(()=>{grid[i]=0;locked=false;if(wrong>=2&&!hintLevel)hintLevel=1;draw();if(wrong>=2)say('반짝이는 돌들을 잘 봐!')},1000);
+  say('아쉬워요. 거기는 다섯이 되지 않아요.');
+  setTimeout(()=>{grid[i]=0;locked=false;if(wrong>=2&&!hintLevel)hintLevel=1;draw();if(wrong>=2)say('반짝이는 돌들을 잘 봐요!')},1000);
 }
 
 dialog.querySelector('[data-hint]').onclick=()=>{
   if(solved)return;
   hintLevel=Math.min(2,hintLevel+1);
-  say(hintLevel===1?puzzle.tip:'반짝이는 칸이 정답이야. 한번 눌러 볼까?');
+  say(hintLevel===1?puzzle.tip:'반짝이는 칸이 정답이에요. 한번 눌러 볼까요?');
   draw();
 };
 dialog.querySelector('[data-restart]').onclick=()=>start('again');
+// 오늘 퍼즐을 이미 푼 날에는 창을 다시 열어도 바로 연습 문제로 넘어갈 수 있어요(보석 없음). 연습 중에는 다음 문제로 넘어가요.
+dialog.querySelector('[data-practice]').onclick=()=>{if(practice!=null)practiceCount++;start('practice')};
 
 function success(){
   solved=true;
@@ -310,7 +329,7 @@ function success(){
   done.querySelector('.daily-stickers').textContent=stickers.map(x=>'📒 새 스티커 '+x.icon+' '+x.name).join(' · ');
   more();
   say('정답!');
-  speakLumi(s.daily.streak>1?'정답이야! 연속으로 풀고 있구나, 정말 대단해!':'정답이야! 내일도 같이 풀자!');
+  if(sound())speakLumi(s.daily.streak>1?'정답이야! 연속으로 풀고 있구나. 정말 대단해!':'정답이야! 내일도 같이 풀자!');
 }
 
 export function openDaily(){
@@ -330,7 +349,7 @@ function refreshDoor(){
   const s=state(), done=s.daily.last===today(), p=todaysPuzzle();
   const alive=s.daily.last===today()||s.daily.last===today(-1);
   door.innerHTML='<span class="side-icon" aria-hidden="true">🧩</span><span class="side-copy"><strong>오늘의 퍼즐</strong><small></small></span><span class="side-badge"></span>';
-  door.querySelector('small').textContent=done?'오늘 완료! 내일 또 만나요':(p.type==='chess'?'체스 · 한 수로 체크메이트':'오목 · 한 수로 다섯 잇기');
+  door.querySelector('small').textContent=done?'오늘 완료! 연습 문제도 있어요':(p.type==='chess'?'체스 · 한 수로 체크메이트':'오목 · 한 수로 다섯 잇기');
   door.querySelector('.side-badge').textContent=done?'✓':alive&&s.daily.streak?'🔥 '+s.daily.streak:'NEW';
   door.classList.toggle('ready',!done);
 }

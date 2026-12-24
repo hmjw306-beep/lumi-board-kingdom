@@ -1,5 +1,81 @@
 import * as T from 'three';
 import {artFrame, bodyMotion, clipAsset, clips} from './lumi-art.js';
+import {smooth} from './lumi-motion.js';
+
+const petSizes={chick:.34,cat:.4,bunny:.4,fox:.4,unicorn:.46,babydragon:.46};
+
+// Both maps feed the same world-space footprint history into their 3D or 2D renderer.
+export function mapCompanion(layer){
+ const image=document.createElement('img');
+ image.className='map-companion';image.alt='';image.hidden=true;
+ image.setAttribute('aria-hidden','true');
+ layer.prepend(image);
+ const history=[];
+ let id='',facing=1,stoppedAt=0,jumpAt=-Infinity,previousName='';
+ let prior;
+ const lerp=new T.Vector3(),rest=new T.Vector3(),right=new T.Vector3(),near=new T.Vector3();
+ const reset=()=>{
+   history.length=0;prior=null;facing=1;stoppedAt=0;jumpAt=-Infinity;previousName='';
+ };
+ return {
+   reset,
+   get loading(){return Boolean(id&&!image.complete)},
+   set(pet){
+     const next=Object.hasOwn(petSizes,pet)?pet:'';
+     if(id===next)return;
+     id=next;image.hidden=true;reset();
+     if(id)image.src='pet-'+id+'-wear.png';
+     else image.removeAttribute('src');
+   },
+   sample(p,name,phase,scale,camera,project,now=performance.now()){
+     if(!id)return null;
+     const enabled=smooth(),walking=enabled&&(name==='Walk'||name==='HomeWalk');
+     const sample={p:p.clone(),phase,now,walking};
+     if(!enabled||history.length&&now-history.at(-1).now>750)reset();
+     if(history.at(-1)?.now===now)history[history.length-1]=sample;
+     else history.push(sample);
+     while(history.length>2&&history[1].now<now-360)history.shift();
+     if(walking)stoppedAt=now;
+     const jump=name==='Arrive'||name==='Celebrate';
+     if(enabled&&jump&&name!==previousName)jumpAt=now;
+     previousName=name;
+
+     right.set(1,0,0).applyQuaternion(camera.quaternion).setY(0).normalize();
+     near.set(camera.position.x,0,camera.position.z).normalize();
+     rest.copy(p).addScaledVector(right,.78*scale).addScaledVector(near,.26*scale);
+     const cutoff=now-350;
+     let index=history.findIndex(step=>step.now>=cutoff&&step.p.distanceToSquared(p)<(2.1*scale)**2);
+     if(index<0)index=history.length-1;
+     const step=history[index],before=history[index-1];
+     lerp.copy(step.p);
+     if(before&&before.now<cutoff&&step.now>cutoff&&before.p.distanceToSquared(p)<(2.1*scale)**2){
+       lerp.copy(before.p).lerp(step.p,(cutoff-before.now)/(step.now-before.now));
+     }
+     const settling=stoppedAt?T.MathUtils.smoothstep(now-stoppedAt,350,570):1;
+     const seated=!enabled||(!walking&&settling===1);
+     if(seated){lerp.copy(rest);facing=1}
+     else{
+       if(!walking)lerp.lerp(rest,settling);
+       const x=project(lerp)[0];
+       if(prior!=null&&Math.abs(x-prior)>.035)facing=x>prior?-1:1;
+       prior=x;
+     }
+     if(seated)prior=null;
+     const hop=enabled&&step.walking&&!seated ? .05*Math.abs(Math.sin(step.phase*Math.PI*2)) : 0;
+     const jumpProgress=(now-jumpAt)/420;
+     const lift=enabled&&jumpProgress>=0&&jumpProgress<1?Math.sin(jumpProgress*Math.PI)*.28:hop;
+     return {image,position:lerp,ratio:petSizes[id],facing,lift};
+   },
+   paintFlat(pet,project,actorWidth){
+     image.hidden=!pet;
+     if(!pet)return;
+     const [x,y]=project(pet.position),size=actorWidth*pet.ratio;
+     image.style.width=size+'px';
+     image.style.transform=`translate3d(${x}px,${y-size*(.92+pet.lift)}px,0) translateX(-50%) scaleX(${pet.facing})`;
+   },
+   hide(){image.hidden=true}
+ };
+}
 
 // Keep the diorama's color and depth between steps so scenery can occlude the moving sprite.
 const imagePromises=new Map();
@@ -42,6 +118,15 @@ export function stageActor(renderer){
  const billboard = new T.Mesh(new T.PlaneGeometry(2.96, 2.96), material);
  billboard.renderOrder = 1;
  scene.add(billboard);
+ const petTexture=new T.Texture();
+ petTexture.colorSpace=T.SRGBColorSpace;
+ petTexture.generateMipmaps=false;
+ petTexture.minFilter=T.LinearFilter;
+ const companion=new T.Mesh(new T.PlaneGeometry(2.96,2.96),new T.MeshBasicMaterial({
+   map:petTexture,transparent:true,alphaTest:.06,depthWrite:false,toneMapped:false,
+ }));
+ companion.visible=false;scene.add(companion);
+ let petSource='';
  const textures = {};
  const screenUp = new T.Vector3();
  let disposed = false;
@@ -65,7 +150,7 @@ export function stageActor(renderer){
    try{renderer.render(world,camera)}finally{renderer.setRenderTarget(null)}
    renderer.render(quad,camera);
   },
-  paint(p,yaw,name,phase,weight,camera,picture,scale=.83,onTop=false){
+  paint(p,yaw,name,phase,weight,camera,picture,scale=.83,onTop=false,pet=null){
    if(material.depthTest===onTop){material.depthTest=!onTop;material.needsUpdate=true}
    const texture = textures[clipAsset(name)];
    const {columns, rows, row, column} = artFrame(name, phase, yaw);
@@ -83,6 +168,17 @@ export function stageActor(renderer){
    billboard.position.copy(picture ? new T.Vector3() : p);
    screenUp.set(0, 1, 0).applyQuaternion(view.quaternion);
    billboard.position.addScaledVector(screenUp, (1.20 * stretch + lift * 2.96) * size);
+   companion.visible=Boolean(!picture&&pet?.image.complete&&pet.image.naturalWidth);
+   if(companion.visible){
+    if(petSource!==pet.image.src){
+      petSource=pet.image.src;petTexture.image=pet.image;petTexture.needsUpdate=true;
+    }
+    const petScale=size*pet.ratio;
+    companion.quaternion.copy(view.quaternion);
+    companion.scale.set(petScale,petScale,petScale);
+    petTexture.repeat.x=pet.facing;petTexture.offset.x=pet.facing<0?1:0;
+    companion.position.copy(pet.position).addScaledVector(screenUp,(1.26+pet.lift*2.96)*petScale);
+   }
    shadow.visible = !picture;
    shadow.scale.setScalar(scale / .83);
    shadow.position.copy(p);
@@ -96,7 +192,8 @@ export function stageActor(renderer){
    disposed = true;
    for (const texture of Object.values(textures)) texture.dispose();
    shadow.material.map.dispose();
-   for (const mesh of [billboard, shadow, quad]) {
+   petTexture.dispose();
+   for (const mesh of [billboard, companion, shadow, quad]) {
     mesh.geometry.dispose();
     mesh.material.dispose();
    }

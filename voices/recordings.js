@@ -282,3 +282,115 @@ recordingByLine.set("루미 꾸미기야! 보석으로 머리 장식과 함께 �
 recordingByLine.set("스티커북이야. 물음표는 아직 못 모은 스티커야. 여러 게임을 하면 하나씩 생겨!","stickers-guide");
 recordingByLine.set("잘했어! 이제 게임에서 직접 해 볼 수 있어.","beginner-done");
 recordingByLine.set("모험 지도야! 위쪽 그림을 눌러 게임을 고르고, 반짝이는 동그라미를 누르면 다음 도전이 시작돼.","adventure-guide");
+
+// Supplemental recordings for prompts without an existing audio clip.
+recordingByLine.set('해가 먼저 시작해요. 해로 달을, 달로 해를 사이에 가두면 뒤집을 수 있어요.','fola-reversi-intro');
+recordingByLine.set('보석을 모아 공방 카드를 사 볼까? 카드를 사면 같은 색 보석을 계속 할인받아.','fola-workshop-intro');
+recordingByLine.set('오늘의 퍼즐이야. 한 수로 체크메이트! 백 차례야. 백 기물을 눌러 고르고, 흑 킹이 도망갈 수 없게 만드는 칸을 눌러 봐.','fola-daily-chess');
+recordingByLine.set('오늘의 퍼즐이야. 한 수로 다섯 잇기! 흑 차례야. 흑돌 하나를 놓아 다섯 개를 한 줄로 이어 봐.','fola-daily-gomoku');
+recordingByLine.set('오늘 퍼즐은 이미 풀었어요! 다시 풀어 봐도 좋아요.','fola-daily-done');
+recordingByLine.set('연습 문제예요. 천천히 풀어 봐요.','fola-daily-practice');
+for(const [topic,piece] of [
+  ['킹은','king'],['퀸은','queen'],['룩은','rook'],
+  ['비숍은','bishop'],['나이트는','knight'],['폰은','pawn'],
+]){
+  recordingByLine.set(topic+' 지금 움직일 수 없어요. 다른 기물을 골라 봐요.','fola-daily-blocked-'+piece);
+}
+
+// December 21 follow-up recordings.
+export const nodeVoiceLines={
+  "reversi":"리버시 레벨 도전이야. 컴퓨터를 이기면 별을 받아. 준비되면 도전하기를 눌러!",
+  "maze":"보물 미로 도전이야. 적은 걸음으로 보물 상자에 가면 별을 더 받아. 준비되면 도전하기를 눌러!",
+  "memory":"짝맞추기 도전이야. 시도를 다 쓰기 전에 모든 짝을 찾아 봐. 준비되면 도전하기를 눌러!",
+  "practice":"루미와 함께하는 연습이야. 알려 주는 대로 따라 해 봐!",
+  "graduation":"졸업 대국이야. 도움 없이 컴퓨터와 한 판을 끝까지 둬 봐.",
+  "locked":"이 단계는 아직 잠겨 있어. 앞 단계를 먼저 깨면 열려.",
+  "chess":"체스 레벨 도전이야. 컴퓨터를 이기면 별을 받아. 준비되면 도전하기를 눌러!",
+  "gomoku":"오목 레벨 도전이야. 컴퓨터를 이기면 별을 받아. 준비되면 도전하기를 눌러!",
+  "go":"바둑 레벨 도전이야. 컴퓨터를 이기면 별을 받아. 준비되면 도전하기를 눌러!",
+  "janggi":"장기 레벨 도전이야. 컴퓨터를 이기면 별을 받아. 준비되면 도전하기를 눌러!",
+  "workshop":"보석 공방 도전이야. 컴퓨터보다 먼저 15점을 모아 봐. 준비되면 도전하기를 눌러!",
+};
+for(const [key,line] of Object.entries(nodeVoiceLines))recordingByLine.set(line,'fola-node-'+key);
+
+recordingByLine.set("체크는 맞아요! 그런데 흑 킹이 아직 피할 수 있어요.","fola-daily-check-not-mate");
+recordingByLine.set("아쉬워요. 그 수는 체크메이트가 아니에요.","fola-daily-not-mate");
+recordingByLine.set("반짝이는 기물을 움직여 봐요!","fola-daily-chess-highlight");
+recordingByLine.set("아쉬워요. 거기는 다섯이 되지 않아요.","fola-daily-not-five");
+recordingByLine.set("반짝이는 돌들을 잘 봐요!","fola-daily-gomoku-highlight");
+recordingByLine.set("반짝이는 칸이 정답이에요. 한번 눌러 볼까요?","fola-daily-answer-highlight");
+recordingByLine.set("흑 킹이 자기 폰들 때문에 도망갈 곳이 없어요. 맨 윗줄을 노려 봐요.","fola-daily-tip-pawns");
+recordingByLine.set("백 킹이 흑 킹 앞을 막고 있어요. 룩으로 맨 윗줄을 공격해 봐요.","fola-daily-tip-king-block");
+recordingByLine.set("흑 킹은 구석에 있어요. 퀸으로 킹이 숨을 칸을 모두 막아 봐요.","fola-daily-tip-queen-hides");
+recordingByLine.set("룩 하나는 일곱째 줄을 지키고 있어요. 다른 룩은 어디로 갈까요?","fola-daily-tip-seventh-rank");
+recordingByLine.set("백 킹이 흑 킹 가까이 와 있어요. 퀸이 킹을 도와줄 수 있어요.","fola-daily-tip-king-support");
+recordingByLine.set("흑 킹 앞의 폰들이 오히려 길을 막고 있어요.","fola-daily-tip-king-pawns");
+recordingByLine.set("룩 두 개가 사다리처럼 함께 움직여요.","fola-daily-tip-rook-ladder");
+recordingByLine.set("흑 킹이 자기 말에 둘러싸여 있어요. 나이트는 말을 뛰어넘어요!","fola-daily-tip-knight-jump");
+recordingByLine.set("나이트 한 마리로 끝낼 수 있어요. 숨 막힌 킹을 찾아봐요.","fola-daily-tip-smothered");
+recordingByLine.set("나이트가 지키는 칸으로 룩이 들어가면 어떻게 될까요?","fola-daily-tip-knight-rook");
+recordingByLine.set("폰과 킹이 흑 킹을 붙잡고 있어요. 룩의 차례예요.","fola-daily-tip-pawn-king");
+recordingByLine.set("흑이 킹 옆의 폰을 너무 많이 움직였어요. 퀸이 비스듬히 갈 수 있어요.","fola-daily-tip-exposed");
+recordingByLine.set("체크메이트가 되는 칸이 여러 개예요. 하나만 찾으면 돼요!","fola-daily-tip-many-mates");
+recordingByLine.set("흑 킹이 구석에 갇혀 있어요. 룩으로 킹이 있는 줄을 공격해 봐요. 다른 말이 도망갈 칸을 지키고 있어요.","fola-daily-tip-corner-rook");
+recordingByLine.set("흑 킹이 구석에 갇혀 있어요. 퀸으로 킹이 도망갈 칸을 모두 막아 봐요.","fola-daily-tip-corner-queen");
+recordingByLine.set("흑 킹이 가장자리에 있어요. 퀸으로 킹이 도망갈 칸을 모두 막아 봐요.","fola-daily-tip-edge-queen");
+recordingByLine.set("흑 킹이 가장자리에 있어요. 룩으로 킹이 있는 줄을 공격해 봐요. 다른 말이 도망갈 칸을 지키고 있어요.","fola-daily-tip-edge-rook");
+recordingByLine.set("흑 킹이 구석에 갇혀 있어요. 비숍의 긴 대각선을 살펴봐요.","fola-daily-tip-corner-bishop");
+recordingByLine.set("흑돌 네 개가 한 줄로 서 있는 곳이 있어요. 한 수로 다섯을 이어 봐요!","fola-daily-tip-five");
+recordingByLine.set("정답이야! 내일도 같이 풀자!","fola-daily-correct");
+recordingByLine.set("정답이야! 연속으로 풀고 있구나. 정말 대단해!","fola-daily-streak");
+recordingByLine.set("아늑한 오두막이 생겼어! 왕국이 점점 멋져지고 있어.","fola-build-cottage");
+recordingByLine.set("커다란 나무가 생겼어! 왕국이 점점 멋져지고 있어.","fola-build-tree");
+recordingByLine.set("튤립 꽃밭이 생겼어! 왕국이 점점 멋져지고 있어.","fola-build-flowers");
+recordingByLine.set("반짝 분수가 생겼어! 왕국이 점점 멋져지고 있어.","fola-build-fountain");
+recordingByLine.set("양 목장이 생겼어! 왕국이 점점 멋져지고 있어.","fola-build-sheep");
+recordingByLine.set("작은 마을이 생겼어! 왕국이 점점 멋져지고 있어.","fola-build-village");
+recordingByLine.set("지혜의 도서관이 생겼어! 왕국이 점점 멋져지고 있어.","fola-build-tower");
+recordingByLine.set("회전목마가 생겼어! 왕국이 점점 멋져지고 있어.","fola-build-carousel");
+recordingByLine.set("서커스 천막이 생겼어! 왕국이 점점 멋져지고 있어.","fola-build-tent");
+recordingByLine.set("용의 둥지가 생겼어! 왕국이 점점 멋져지고 있어.","fola-build-dragon");
+recordingByLine.set("무지개 다리가 생겼어! 왕국이 점점 멋져지고 있어.","fola-build-rainbow");
+recordingByLine.set("루미의 왕국 성이 생겼어! 왕국이 점점 멋져지고 있어.","fola-build-castle");
+recordingByLine.set("우와! 왕국이 완성됐어! 정말 멋진 왕이야!","fola-build-complete");
+recordingByLine.set("아늑한 오두막이 2단계로 커졌어! 더 멋져졌다!","fola-upgrade-cottage-2");
+recordingByLine.set("커다란 나무가 2단계로 커졌어! 더 멋져졌다!","fola-upgrade-tree-2");
+recordingByLine.set("루미의 왕국 성이 2단계로 커졌어! 더 멋져졌다!","fola-upgrade-castle-2");
+recordingByLine.set("아늑한 오두막이 3단계로 커졌어! 더 멋져졌다!","fola-upgrade-cottage-3");
+recordingByLine.set("커다란 나무가 3단계로 커졌어! 더 멋져졌다!","fola-upgrade-tree-3");
+recordingByLine.set("튤립 꽃밭이 3단계로 커졌어! 더 멋져졌다!","fola-upgrade-flowers-3");
+recordingByLine.set("반짝 분수가 3단계로 커졌어! 더 멋져졌다!","fola-upgrade-fountain-3");
+recordingByLine.set("양 목장이 3단계로 커졌어! 더 멋져졌다!","fola-upgrade-sheep-3");
+recordingByLine.set("튤립 꽃밭이 2단계로 커졌어! 더 멋져졌다!","fola-upgrade-flowers-2");
+recordingByLine.set("반짝 분수가 2단계로 커졌어! 더 멋져졌다!","fola-upgrade-fountain-2");
+recordingByLine.set("작은 마을이 2단계로 커졌어! 더 멋져졌다!","fola-upgrade-village-2");
+recordingByLine.set("지혜의 도서관이 2단계로 커졌어! 더 멋져졌다!","fola-upgrade-tower-2");
+recordingByLine.set("회전목마가 2단계로 커졌어! 더 멋져졌다!","fola-upgrade-carousel-2");
+recordingByLine.set("서커스 천막이 2단계로 커졌어! 더 멋져졌다!","fola-upgrade-tent-2");
+recordingByLine.set("용의 둥지가 2단계로 커졌어! 더 멋져졌다!","fola-upgrade-dragon-2");
+recordingByLine.set("무지개 다리가 2단계로 커졌어! 더 멋져졌다!","fola-upgrade-rainbow-2");
+recordingByLine.set("양 목장이 2단계로 커졌어! 더 멋져졌다!","fola-upgrade-sheep-2");
+recordingByLine.set("작은 마을이 3단계로 커졌어! 더 멋져졌다!","fola-upgrade-village-3");
+recordingByLine.set("지혜의 도서관이 3단계로 커졌어! 더 멋져졌다!","fola-upgrade-tower-3");
+recordingByLine.set("회전목마가 3단계로 커졌어! 더 멋져졌다!","fola-upgrade-carousel-3");
+recordingByLine.set("서커스 천막이 3단계로 커졌어! 더 멋져졌다!","fola-upgrade-tent-3");
+recordingByLine.set("용의 둥지가 3단계로 커졌어! 더 멋져졌다!","fola-upgrade-dragon-3");
+recordingByLine.set("무지개 다리가 3단계로 커졌어! 더 멋져졌다!","fola-upgrade-rainbow-3");
+recordingByLine.set("루미의 왕국 성이 3단계로 커졌어! 더 멋져졌다!","fola-upgrade-castle-3");
+recordingByLine.set("리본 정말 마음에 들어! 고마워.","fola-dress-ribbon");
+recordingByLine.set("별 장식 정말 마음에 들어! 고마워.","fola-dress-star");
+recordingByLine.set("마술 모자 정말 마음에 들어! 고마워.","fola-dress-tophat");
+recordingByLine.set("황금 왕관 정말 마음에 들어! 고마워.","fola-dress-crown");
+recordingByLine.set("병아리와 함께 다니게 됐어!","fola-pet-chick");
+recordingByLine.set("고양이와 함께 다니게 됐어!","fola-pet-cat");
+recordingByLine.set("토끼와 함께 다니게 됐어!","fola-pet-bunny");
+recordingByLine.set("여우와 함께 다니게 됐어!","fola-pet-fox");
+recordingByLine.set("유니콘과 함께 다니게 됐어!","fola-pet-unicorn");
+recordingByLine.set("아기 용과 함께 다니게 됐어!","fola-pet-dragon");
+recordingByLine.set("와! 왕국이 봄 벚꽃으로 바뀌었어!","fola-theme-spring");
+recordingByLine.set("와! 왕국이 여름 바닷가로 바뀌었어!","fola-theme-summer");
+recordingByLine.set("꽃 머리핀 정말 마음에 들어! 고마워.","fola-dress-flower");
+recordingByLine.set("와! 왕국이 가을 단풍으로 바뀌었어!","fola-theme-autumn");
+recordingByLine.set("와! 왕국이 겨울 눈꽃으로 바뀌었어!","fola-theme-winter");
+recordingByLine.set("왕국 축제가 시작됐어! 모두 함께 신나게 놀자!","fola-festival");
+recordingByLine.set("오늘은 여기까지! 정말 재미있었어. 내일 또 만나요.","fola-parent-goodbye");

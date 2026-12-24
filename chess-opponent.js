@@ -1,6 +1,6 @@
 const limits=[250,450,750,1200,2200,4000,7000,12000,22000,42000];
-const skill=[0,0,1,2,4,7,10,13,16,20];
-const randomMoveChance=[.85,.65,.46,.30,.17,.08,.03,0,0,0];
+const skill=[0,0,1,2,3,5,7,9,13,18];
+const randomMoveChance=[.85,.74,.64,.55,.46,.37,.27,.16,.06,0];
 const pieceValue={p:1,n:3,b:3,r:5,q:9,k:0};
 const uci=move=>move.from+move.to+(move.promotion??'');
 let worker;

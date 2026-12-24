@@ -13,9 +13,9 @@ export const beginnerLines={
     '같은 그림이 나오면 그 카드는 열린 채로 남아. 남은 카드도 같은 그림끼리 찾아 봐. 시도를 다 쓰기 전에 모든 짝을 찾으면 성공이야.',
   ],
   reversi:[
-    '해가 먼저야. 해 사이에 달이 끼이게 놓으면 달이 해로 바뀌어. 빛나는 오른쪽 칸을 눌러 봐.',
-    '비스듬히 이어진 돌도 양쪽에서 끼우면 뒤집혀. 빛나는 오른쪽 아래 칸에 해를 놓아 봐.',
-    '돌을 놓을 수 없는 사람은 차례를 쉬어. 둘 다 놓을 수 없으면 끝이야. 마지막에는 돌이 더 많은 쪽이 이겨. 해 세 개, 달 다섯 개가 남았어. 누가 이겼을까?',
+    '검은 돌이 먼저야. 검은 돌 사이에 흰 돌이 끼이게 놓으면 흰 돌이 검은 돌로 바뀌어. 빛나는 오른쪽 칸을 눌러 봐.',
+    '비스듬히 이어진 돌도 양쪽에서 끼우면 뒤집혀. 빛나는 오른쪽 아래 칸에 검은 돌을 놓아 봐.',
+    '돌을 놓을 수 없는 사람은 차례를 쉬어. 둘 다 놓을 수 없으면 끝이야. 마지막에는 돌이 더 많은 쪽이 이겨. 검은 돌 세 개, 흰 돌 다섯 개가 남았어. 누가 이겼을까?',
   ],
 };
 export const beginnerDone='잘했어! 이제 게임에서 직접 해 볼 수 있어.';
@@ -112,12 +112,12 @@ export function openBeginnerGuide(id){
       board.setAttribute('aria-label',step===0?'가로로 돌 끼우기':'대각선으로 돌 끼우기');
       const stones=cells.map((_,i)=>i<2?document.createElement('span'):control('＋',()=>{
         if(waiting)return;
-        stones[1].textContent='☀️';
-        stones[2].textContent='☀️';
-        advance('달을 해로 뒤집었어요!');
+        stones[1].textContent='⚫';
+        stones[2].textContent='⚫';
+        advance('흰 돌을 검은 돌로 뒤집었어요!');
       }));
-      stones[0].textContent='☀️';stones[1].textContent='🌙';
-      stones[2].setAttribute('aria-label','빛나는 칸에 해 놓기');
+      stones[0].textContent='⚫';stones[1].textContent='⚪';
+      stones[2].setAttribute('aria-label','빛나는 칸에 검은 돌 놓기');
       for(let i=0;i<size*3;i++){
         const index=cells.indexOf(i);
         board.append(index<0?document.createElement('span'):stones[index]);
@@ -127,13 +127,13 @@ export function openBeginnerGuide(id){
     }
     if(id==='reversi'){
       const example=document.createElement('p');
-      example.textContent='☀️ ☀️ ☀️　🌙 🌙 🌙 🌙 🌙';
-      example.setAttribute('aria-label','해 3개, 달 5개');
+      example.textContent='⚫ ⚫ ⚫　⚪ ⚪ ⚪ ⚪ ⚪';
+      example.setAttribute('aria-label','검은 돌 3개, 흰 돌 5개');
       play.append(example);
     }
     const choices=id==='maze'?[
       ['숲 입구'],['잠긴 다리','열쇠'],['다리 · 2걸음','우회로 · 4걸음'],['보물 상자 · 1걸음'],
-    ][step]:id==='reversi'?['해','달']:['검은 돌','흰 돌'];
+    ][step]:['검은 돌','흰 돌'];
     const correct=id==='reversi'||step===1?1:0;
     choices.forEach((label,index)=>{
       play.append(control(label,()=>{

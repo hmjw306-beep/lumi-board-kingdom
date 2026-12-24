@@ -1,14 +1,18 @@
 import {clayBoard} from './game-stage.js';
+import {flower} from './clay-pieces.js';
 import * as T from 'three';
 
+import {chooseGoMove} from './go-ai.js';
+// 오목 단계마다의 실력. 5단계부터 천천히 어려워져요.
+export const gomokuPlan=[1,2,2.9,3.6,4.2,4.8,5.6,6.6,8,10];
 export function createStoneBoard(mode, wood, black, white, size = mode === 'gomoku' ? 15 : 19,pebble) {
 
   if(mode==='go'){
     black=black.clone();
     white=white.clone();
     for(const stone of [black,white]){
-      stone.roughness=.93;
-      stone.envMapIntensity=.12;
+      stone.roughness=.46;
+      stone.envMapIntensity=.3;
       stone.metalness=0;
     }
     white.onBeforeCompile=shader=>{
@@ -17,6 +21,11 @@ export function createStoneBoard(mode, wood, black, white, size = mode === 'gomo
         outgoingLight = mix(outgoingLight, vec3(.14,.16,.18), rim);
         #include <opaque_fragment>`);
     };
+  }
+  else{
+    // 오목 돌: 은은한 윤기와 꽃무늬로 바둑돌과 다르게 보여요.
+    black=black.clone();white=white.clone();
+    for(const stone of [black,white]){stone.roughness=.48;stone.envMapIntensity=.3}
   }
   const lengthRatio = mode === 'go' ? 23.6 / 22 : 1;
   const step = 8 / (size - 1);
@@ -62,7 +71,9 @@ export function createStoneBoard(mode, wood, black, white, size = mode === 'gomo
     new T.MeshBasicMaterial({map:new T.CanvasTexture(stamp),transparent:true,depthWrite:false}),size*size);
   contacts.count=0;contacts.frustumCulled=false;root.add(contacts);
   const pose=new T.Matrix4();
-  const stoneGeometry=pebble?pebble.clone().scale(step,step,step):new T.SphereGeometry(step*.45,28,18).scale(1,.34,1);
+  const stoneGeometry=pebble?pebble.clone().scale(step,step,step):new T.SphereGeometry(step*.45,40,26).scale(1,.36,1);
+  const [petals,heart]=mode==='gomoku'?flower(step*.4):[];
+  const bloom=mode==='gomoku'?[[0xf6b4c8,0xffd873],[0xf08fae,0xffc23f]].map(([a,b])=>[a,b].map(color=>new T.MeshStandardMaterial({color,roughness:.7,envMapIntensity:.15}))):null;
   // Only the moving stone needs its own mesh. Batch stationary stones by colour.
   const pools=mode==='go'?[black,white].map(material=>{
     const pool=new T.InstancedMesh(stoneGeometry,material,size*size);
@@ -103,8 +114,8 @@ export function createStoneBoard(mode, wood, black, white, size = mode === 'gomo
       mesh.rotation.x=-Math.PI/2;mesh.position.y=step*y;
       lastMark.add(mesh);
     };
-    ring(.068,.233,0xfff3d8,.244);
-    ring(.106,.196,0x70400e,.25);
+    ring(.068,.233,0xfff3d8,.274);
+    ring(.106,.196,0x70400e,.28);
   }
   // Read the finished position only. Never alter the winning move.
   const goldLine=mode==='gomoku'?new T.Mesh(new T.CylinderGeometry(.048,.048,1,12),new T.MeshBasicMaterial({color:0xffbc24,toneMapped:false})):null;
@@ -138,6 +149,10 @@ export function createStoneBoard(mode, wood, black, white, size = mode === 'gomo
       const stone=new T.Mesh(stoneGeometry,color===1?black:white);
       stone.position.set(worldX(i%size),rest,worldZ(Math.floor(i/size)));
       stone.castShadow=stone.receiveShadow=true;
+      if(bloom){
+        const top=step*.45*.36-step*.014;
+        for(const [geo,mat,y] of [[petals,bloom[color-1][0],top],[heart,bloom[color-1][1],top]]){const m=new T.Mesh(geo,mat);m.position.y=y;stone.add(m)}
+      }
       if(dead.has(i))stone.scale.setScalar(.55);
       pose.makeScale(stone.scale.x,1,stone.scale.z);
       pose.setPosition(stone.position.x+step*(mode==='go'?-.074:.035),.061,stone.position.z+step*(mode==='go'?.073:.04));
@@ -216,8 +231,15 @@ export function createStoneBoard(mode, wood, black, white, size = mode === 'gomo
   function resetBoard(){grid.fill(0);history=[];turn=1;winner=0;passes=0;scoring=false;dead.clear();draw()}
   return {
     root,play,pointAt:(x,y)=>({x:worldX(x),z:worldZ(y)}),
-    computerPoint(level){
-      const strength=(level-1)/9;
+    computerPoint(stage){
+      if(mode==='go'){
+        // 패: 방금 한 점을 잡혔다면 그 자리는 바로 되잡지 않아요.
+        const last=history.at(-1),gone=last?.played==null?[]:last.grid.flatMap((color,i)=>color&&!grid[i]?[i]:[]);
+        const i=chooseGoMove(grid,size,turn,{banned:gone.length===1?gone[0]:-1,passes,level:stage});
+        const point=i<0?null:this.pointAt(i%size,Math.floor(i/size));
+        return point&&play(point,true).played?point:null;
+      }
+      const level=gomokuPlan[stage-1],strength=(level-1)/9;
       const noise=10*(1-strength)**2+.08;
       const rescue=new Map();
       if(mode==='go'&&level>=5){

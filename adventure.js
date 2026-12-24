@@ -1,7 +1,7 @@
 import {sprite} from './lumi-art.js';
 import {journey,smooth,turn} from './lumi-motion.js';
 import {availableStages,pairCounts} from './journey.js';
-import {memoryStarLimit,mazeStarLimit} from './reward-rules.js';
+import {memoryStarLimit} from './reward-rules.js';
 // 모험 지도: 게임마다 단계를 길 위에 늘어놓고, 별 1~3개로 기록해요.
 // 단계를 누르면 그 도전(연습·졸업 대국·컴퓨터 대국·퍼즐)이 바로 시작돼요.
 import {state,activeProfile,leaveOtherScreens,starText,totalStars} from './kingdom.js';
@@ -13,7 +13,7 @@ const BOARD_NAMES=['새싹','입문','기초','초급','초급 도전','중급',
 const LEVELS=[1,2,3,4,5,6,7,8,9,10];
 const STAR_RULES={
   board:['이기기','무르기 없이 이기기','무르기도 이동 안내도 없이 이기기'],
-  reversi:['이기기','착수 안내 없이 이기기','안내 없이 10개 이상 차이로 이기기'],
+  reversi:['이기기','둘 곳 안내 없이 이기기','안내 없이 10개 이상 차이로 이기기'],
 };
 export const GAMES=[
   {id:'chess',icon:'♞',name:'체스',type:'board',names:CHESS_NAMES},
@@ -69,99 +69,67 @@ const view=document.createElement('section');
 view.id='adventureView';view.className='kingdom-lobby';view.hidden=true;
 view.setAttribute('aria-labelledby','adventureTitle');
 view.innerHTML=`
-  <div class="room-heading"><button type="button" data-adventure-back>‹ 홈</button><h2 id="adventureTitle">🗺️ 모험 지도</h2><span class="adventure-stars" role="status"></span></div>
+  <div class="room-heading"><button type="button" data-adventure-back>‹ 광장</button><h2 id="adventureTitle">🗺️ 모험 지도</h2><span class="adventure-stars" role="status"></span></div>
   <div class="adventure-games" role="tablist" aria-label="게임 고르기"></div>
   <p class="adventure-tip"></p>
-  <div class="adventure-map"><svg class="map-path" aria-hidden="true" preserveAspectRatio="none"><path class="verge"/><path class="paving"/><path class="road"/><path class="road-done"/></svg><div class="map-nodes"></div></div>`;
+  <div class="adventure-map"><svg class="map-path" aria-hidden="true" preserveAspectRatio="none"><path class="road-done"/></svg><div class="map-nodes"></div></div>`;
 byId('activityView').after(view);
 const tabsEl=view.querySelector('.adventure-games');
 const mapEl=view.querySelector('.adventure-map');
 let gameId='chess';
 
-const ROW=118, PAD=70;
-const xAt=i=>50+30*Math.sin(i*1.2);
+// v107: 점토 지도 그림 한 장(1449×2576)에 그려진 길 한가운데를 따라 단계 단추를 놓아요.
+// 단계가 많은 게임은 지도를 아래로 이어 붙여요. 길의 위 끝과 아래 끝이 같은 자리에서 만나요.
+const ART=[1449,2576],BLEND=.05;
+const TRAIL=[[733,0],[720,80],[655,175],[540,240],[440,310],[392,390],[402,470],[480,545],[620,600],[790,640],[945,700],[1050,790],[1015,905],[930,1000],[800,1070],[640,1120],[500,1170],[412,1250],[378,1340],[388,1430],[465,1510],[610,1580],[780,1630],[930,1680],[1045,1755],[1120,1850],[1115,1930],[1050,2000],[930,2070],[800,2140],[705,2220],[655,2320],[668,2420],[700,2500],[728,2576]];
+let trail=null;
+function layTrail(count){
+  const width=mapEl.clientWidth||640,z=width/ART[0],tile=ART[1]*z,step=tile*(1-BLEND);
+  const gap=width<520?136:150,length=TRAIL.slice(1).reduce((s,p,i)=>s+Math.hypot(p[0]-TRAIL[i][0],p[1]-TRAIL[i][1]),0)*z;
+  const tiles=Math.max(1,Math.ceil((count-1)*gap/(length*.93))),pts=[];
+  for(let t=0;t<tiles;t++)for(let i=0;i<TRAIL.length-1;i++)for(let k=0;k<6;k++){
+    const p=[-1,0,1,2].map(d=>TRAIL[Math.max(0,Math.min(TRAIL.length-1,i+d))]),u=k/6;
+    const at=j=>.5*(2*p[1][j]+(p[2][j]-p[0][j])*u+(2*p[0][j]-5*p[1][j]+4*p[2][j]-p[3][j])*u*u+(3*p[1][j]-p[0][j]-3*p[2][j]+p[3][j])*u**3);
+    const y=at(1)*z;
+    if(t<tiles-1&&y>step)continue;
+    pts.push([at(0)*z,y+t*step]);
+  }
+  const far=[0];
+  for(let i=1;i<pts.length;i++)far.push(far[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
+  const total=far.at(-1),height=(tiles-1)*step+tile;
+  const from=Math.min(total*.06,95),to=total-Math.min(total*.07,130);
+  const spot=s=>{
+    let i=far.findIndex(v=>v>=s);if(i<1)i=1;
+    const u=(s-far[i-1])/(far[i]-far[i-1]||1);
+    return [pts[i-1][0]+(pts[i][0]-pts[i-1][0])*u,pts[i-1][1]+(pts[i][1]-pts[i-1][1])*u];
+  };
+  return {width,height,tile,step,tiles,spot,at:i=>count<2?(from+to)/2:from+(to-from)*i/(count-1)};
+}
 let walkFrame;
-// One vector landscape for the entire chapter, including bends between nodes.
-function landscape(points){
-  const height=points.at(-1)[1]+PAD;
+function landscape(){
   const land=document.createElement('div');
   land.className='map-meadow';land.setAttribute('aria-hidden','true');
-  const art=[`<svg width="100%" height="100%" viewBox="0 0 640 ${height}" preserveAspectRatio="none">
-   <defs>
-    <linearGradient id="sod" x2="0.4" y2="1"><stop stop-color="#ecf3a5"/><stop offset=".3" stop-color="#c6e08e"/><stop offset=".91" stop-color="#99c976"/><stop offset="1" stop-color="#85b971"/></linearGradient>
-    <linearGradient id="water57" x2="1" y2=".2"><stop stop-color="#84dede"/><stop offset=".52" stop-color="#6bc4d5"/><stop offset="1" stop-color="#a3e8e2"/></linearGradient>
-    <linearGradient id="bank57" x2="1" y2=".4"><stop stop-color="#7cb89a"/><stop offset=".6" stop-color="#b5d981"/><stop offset="1" stop-color="#d6e895"/></linearGradient>
-   </defs>
-   <rect width="640" height="${height}" fill="url(#bank57)"/>`];
-  const props=[],bridges=[];
-  // Sample the very same cubic as the road in the 640-unit terrain viewBox.
-  function crossing(i){
-    const [x,y]=points[i],prev=points[i-1][0],mid=(x+prev)*3.2;
-    const river=u=>y-ROW/2+12*Math.sin((u-mid)/70);
-    const bank=[];
-    for(let u=-10;u<=650;u+=5)bank.push(u+','+river(u));
-    const deck=[];
-    for(let k=0;k<=120;k++){
-      const t=k/120,u=6.4*(prev+(x-prev)*t*t*(3-2*t));
-      const v=y-ROW+ROW*(1.5*t*(1-t)+t**3);
-      if(Math.abs(v-river(u))<27)deck.push(u.toFixed(2)+','+v.toFixed(2));
-    }
-    const planks=[['#71432e',41],['#f4b456',36],['#643b2c',31],['#d78d48',27],['#ffe0a0',26]];
-    bridges.push('<g class="trail-bridge" transform="scale(.15625 1)">'+planks.map(([color,w],n)=>
-      `<path d="M${deck.join(' L')}" style="stroke:${color};stroke-width:${w};stroke-linecap:butt;${n===4?'stroke-dasharray:5 3':''}"/>`).join('')+'</g>');
-    return 'M'+bank.join(' L');
+  for(let t=0;t<trail.tiles;t++){
+    const piece=document.createElement('div');
+    piece.style.cssText='top:'+t*trail.step+'px;height:'+trail.tile+'px';
+    if(t)piece.className='joined';
+    land.append(piece);
   }
-  for(const [i,[x,y]] of points.entries()){
-    const sign=x>50?-1:1,cx=320+sign*(174+24*Math.sin(i*1.8));
-    if(i%3===1){
-      const d=crossing(i);
-      for(const [stroke,width] of [['#84b474',58],['#e8d8a2',51],['#54a6b8',43],['url(#water57)',39],['#b6f4ec',2]])
-        art.push(`<path d="${d}" stroke="${stroke}" stroke-width="${width}" fill="none"/>`);
-    }
-    const rx=105+18*Math.cos(i),ry=48;
-    for(const [dy,color] of [[17,'#63967755'],[12,'#916453'],[7,'#bd8667'],[3,'#83ac60'],[0,'url(#sod)']])
-      art.push(`<ellipse cx="${cx}" cy="${y+dy}" rx="${rx}" ry="${ry}" fill="${color}"/>`);
-    for(let j=0;j<16;j++){
-      const xx=320+sign*(86+202*(.5+.5*Math.sin(i*23+j*14))),yy=y+36*Math.cos(33*i+j*9);
-      art.push(`<ellipse cx="${xx}" cy="${yy}" rx="4" ry="2.3" fill="${['#eff2b8','#fff3b8','#94bf64','#fdc7a9'][j%4]}"/>`);
-    }
-    for(const [tile,left,dy,w] of [[[0,6,1,5,3,11,1,8][i%8],cx, -19,16],[1,cx+sign*80,0,10],[2,cx-sign*68,21,8]]){
-      const el=document.createElement('span');
-      el.className='town-piece';
-      el.style.cssText='left:'+left/6.4+'%;top:'+(y+dy)+'px;width:'+w+'%;background-position:'+tile%4*100/3+'% '+Math.floor(tile/4)*50+'%';
-      props.push(el);
-    }
-  }
-  const road=mapEl.querySelector('.map-path');
-  road.querySelectorAll('.trail-bridge').forEach(el=>el.remove());
-  road.insertAdjacentHTML('beforeend',bridges.join(''));
-  art.push('</svg>');land.innerHTML=art.join('');land.append(...props);mapEl.prepend(land);
-  function avoidLabels(){
-    const labels=Array.from(mapEl.querySelectorAll('.node-label,.node-disc,.node-stars'),e=>e.getBoundingClientRect());
-    const rects=props.map(e=>e.getBoundingClientRect());
-    rects.forEach((a,i)=>{
-      props[i].style.visibility=labels.some(b=>b.width&&b.left<a.right+5&&a.left<b.right+5&&b.top<a.bottom+5&&a.top<b.bottom+5)?'hidden':'visible';
-    });
-  }
-  mapObserver?.disconnect();
-  mapObserver=new ResizeObserver(avoidLabels);mapObserver.observe(mapEl);
-  requestAnimationFrame(avoidLabels);
+  mapEl.prepend(land);
 }
-let mapObserver;
-function placeTraveler(points,index){
+let mapWidth=0;
+const mapObserver=new ResizeObserver(()=>{if(!view.hidden&&mapEl.clientWidth&&Math.abs(mapEl.clientWidth-mapWidth)>1)renderMap()});
+function placeTraveler(index){
   cancelAnimationFrame(walkFrame);
   mapEl.querySelectorAll('.map-meadow,.lumi-actor,.maze-lumi-shadow').forEach(e=>e.remove());
-  landscape(points);
+  landscape();
   const el=document.createElement('div'),shadow=document.createElement('div');
   el.className='lumi-actor';el.setAttribute('aria-label','루미');el.setAttribute('role','img');
   shadow.className='maze-lumi-shadow';mapEl.append(shadow,el);
-  const [x,y]=points[index],[a,b]=points[Math.max(0,index-1)];
-  const offset=x>=50?-53:53;
-  function point(t){
-    const u=1-t;
-    return [a+(x-a)*t*t*(3-2*t),b+(y-b)*(.5*3*t*u+t*t*t),offset*t*t*t];
-  }
-  const pixel=([x,y,dx])=>[x*mapEl.clientWidth/100+dx,y+10];
+  const to=trail.at(index),from=trail.at(Math.max(0,index-1)),side=trail.spot(to)[0]>trail.width/2?-1:1;
+  // 다 걸으면 단추를 가리지 않게 옆으로 비켜서요.
+  const point=t=>{const [x,y]=trail.spot(from+(to-from)*t);return [x+side*Math.min(56,trail.width*.13)*t**4,y]};
+  const pixel=([x,y])=>[x,y+10];
   const walk=journey(point,pixel,el.offsetWidth/2.72);
   let start,last,stop,yaw=0;
   function tick(now){
@@ -191,43 +159,58 @@ function renderMap(scrollToCurrent=false){
     b.innerHTML='<span aria-hidden="true"></span><strong></strong><small></small>';
     b.firstChild.textContent=game.icon;
     b.querySelector('strong').textContent=game.name;
-    b.querySelector('small').textContent=list.every(n=>n.done)?'완주! ⭐'+earned:list.filter(n=>n.done).length+' / '+list.length;
+    // 탭과 머리글이 같은 단위(별)를 쓰게 해서 "0/12"와 "별 0/30"이 섞여 보이지 않게 해요.
+    const rankedCount=list.filter(n=>n.kind==='match'||n.kind==='activity').length;
+    b.querySelector('small').textContent=list.every(n=>n.done)?'완주! ⭐ '+earned+' / '+rankedCount*3:'⭐ '+earned+' / '+rankedCount*3;
     b.onclick=()=>{gameId=game.id;renderMap(true)};
     return b;
   }));
   const game=GAMES.find(g=>g.id===gameId), list=progress(game,st), at=current(list);
   const ranked=list.filter(node=>node.kind==='match'||node.kind==='activity');
-  view.querySelector('.adventure-stars').textContent='별 '+ranked.reduce((sum,node)=>sum+node.stars,0)+' / '+ranked.length*3;
+  view.querySelector('.adventure-stars').textContent=game.name+' 별 '+ranked.reduce((sum,node)=>sum+node.stars,0)+' / '+ranked.length*3;
   view.querySelector('.adventure-tip').textContent=at<list.length
     ?'다음 도전: '+list[at].title+' · 지난 단계도 다시 도전해서 별을 더 모을 수 있어요.'
     :game.name+' 길을 모두 지났어요! 별 3개를 모두 모아 볼까요?';
   const sideLesson=list[1]?.kind==='graduation';
-  const height=PAD*2+(list.length-1-Number(sideLesson))*ROW;
-  mapEl.style.height=height+'px';
+  const main=list.map((_,i)=>i).filter(i=>list[i].kind!=='graduation');
+  trail=layTrail(main.length);mapWidth=trail.width;mapObserver.observe(mapEl);
+  mapEl.style.height=trail.height+'px';
+  const pts=[];
+  main.forEach((n,i)=>{pts[n]=trail.spot(trail.at(i))});
+  // 졸업 대국은 길 옆 갈래 칸이에요. 연습과 Lv.1 사이, 길에서 떨어진 풀밭에 놓아요.
+  if(sideLesson){const [x,y]=trail.spot((trail.at(0)+trail.at(1))/2);pts[1]=[x>trail.width/2?x-trail.width*.33:Math.max(trail.width*.13,x-trail.width*.27),y+8]}
+  const doneUntil=Math.min(at,list.length-1),reached=Math.min(main.length-1,Math.max(0,doneUntil-(sideLesson&&doneUntil>0?1:0)));
   const svg=mapEl.querySelector('.map-path');
-  svg.setAttribute('viewBox','0 0 100 '+height);
-  // 졸업 대국은 길 옆 갈래 칸이에요. 길과 겹치지 않게 연습 칸과 Lv.1 사이 길의 반대쪽에 놓아요.
-  const pts=list.map((node,i)=>[xAt(i),PAD+(sideLesson&&i>1?i-1:i)*ROW]);
-  if(sideLesson&&list.length>2){
-    const mid=(pts[0][0]+pts[2][0])/2;
-    pts[1]=[Math.min(86,Math.max(14,mid<50?mid+34:mid-34)),PAD+ROW*.5];
+  svg.setAttribute('viewBox','0 0 '+trail.width+' '+trail.height);
+  const walked=[];
+  if(reached)for(let s=trail.at(0);s<=trail.at(reached);s+=14)walked.push(trail.spot(s).map(v=>v.toFixed(1)).join(' '));
+  // 졸업 대국은 큰길에서 징검돌로 이어진 옆길에 있어요.
+  mapEl.querySelectorAll('.side-stone').forEach(e=>e.remove());
+  if(sideLesson){
+    const [x1,y1]=trail.spot((trail.at(0)+trail.at(1))/2),[x2,y2]=pts[1],far=Math.hypot(x2-x1,y2-y1),count=Math.max(2,Math.round((far-70)/34));
+    for(let i=0;i<count;i++){
+      const u=(34+(far-78)*i/(count-1||1))/far,stone=document.createElement('i');
+      stone.className='side-stone';stone.style.left=x1+(x2-x1)*u+'px';stone.style.top=y1+(y2-y1)*u+Math.sin(u*Math.PI)*12+(i%2?5:-5)+'px';
+      stone.style.rotate=(i%3-1)*14+'deg';mapEl.append(stone);
+    }
   }
-  const main=pts.filter((_,i)=>list[i].kind!=='graduation');
-  const d=main.map(([x,y],i)=>i?`C ${main[i-1][0]} ${y-ROW/2} ${x} ${main[i-1][1]+ROW/2} ${x} ${y}`:`M ${x} ${y}`).join(' ');
-  svg.querySelectorAll('.verge,.paving,.road').forEach(e=>e.setAttribute('d',d));
-  const doneUntil=Math.min(at,list.length-1);
-  svg.querySelector('.road-done').setAttribute('d',d.split(' C ').slice(0,doneUntil+1).join(' C '));
-  placeTraveler(main,Math.min(main.length-1,Math.max(0,doneUntil-(sideLesson&&doneUntil>0?1:0))));
+  svg.querySelector('.road-done').setAttribute('d',walked.length?'M'+walked.join(' L'):'');
+  placeTraveler(reached);
   const playable=availableStages(st.stars,game.id,list.filter(node=>node.level).length);
   mapEl.querySelector('.map-nodes').replaceChildren(...list.map((node,i)=>{
     const open=node.level?playable[node.level-1]:i<=at;
     const status=game.type==='workshop'?'current':node.done?'done':open?'current':'locked';
     const b=document.createElement('button');
     b.type='button';b.className='map-node '+status+(node.kind==='graduation'?' optional-lesson':'');
-    b.style.left=pts[i][0]+'%';b.style.top=pts[i][1]+'px';
+    b.style.left=pts[i][0]+'px';b.style.top=pts[i][1]+'px';
     b.innerHTML='<span class="node-disc"><span class="node-icon"></span></span><span class="node-label"></span><span class="node-stars"></span>';
     b.querySelector('.node-icon').textContent=status==='locked'?'🔒':node.icon;
     b.querySelector('.node-label').textContent=node.title;
+    // 미로 지역 이름은 그 지역 첫 단계에 푯말로 한 번만 보여 줘요. 지도 그림의 땅과 이름이 어긋나 보이지 않아요.
+if(game.type==='maze'){
+      const stage=mazeStages[node.level-1];b.querySelector('.node-label').textContent=node.level+'단계';
+      if(stage.first){const sign=document.createElement('span');sign.className='node-sign';sign.textContent=stage.place+' 입구';b.prepend(sign)}
+    }
     const counted=node.kind==='match'||node.kind==='activity';
     b.querySelector('.node-stars').textContent=counted?starText(node.stars):node.done?'완료 ✓':'';
     b.setAttribute('aria-label',node.title+' · '+(status==='locked'?'잠김':counted?'별 '+node.stars+'개':node.done?'완료':'도전 가능'));
@@ -253,7 +236,6 @@ sheet.querySelector('[data-close]').onclick=()=>sheet.close();
 let pending=null;
 function openNode(game,node,status){
   pending={game,node};
-  Object.assign(sheet.dataset,{voiceGame:game.id,voiceKind:node.kind});
   sheet.querySelector('[data-game]').textContent=game.icon+' '+game.name;
   sheet.querySelector('#nodeTitle').textContent=node.title;
   sheet.querySelector('[data-desc]').textContent=node.desc;
@@ -264,7 +246,7 @@ function openNode(game,node,status){
   if(game.type==='memory')goals=['모든 짝 찾기','기회를 3번 이상 남기기',memoryStarLimit(pairCounts[node.level-1])+'번 안에 모든 짝 찾기'];
   if(game.type==='maze'){
     const stage=mazeStages[node.level-1];
-    goals=stage.seals?['봉인과 열쇠, 보석을 모아 완주',(stage.starLimit+1)+'걸음 안에 완주',stage.starLimit+'걸음 최단 경로']:['보물 상자 열기',stage.gem?'전망대 보석 챙기기':'상자에 도착하면 추가 별',stage.limit?mazeStarLimit(stage)+'걸음 안에 도착하기':'걸음 제한 없이 완주하기'];
+    goals=['보물 상자 열기',stage.star2+'걸음 안에 열기',stage.star3+'걸음 안에 열기'];
   }
   rules.replaceChildren(...goals.map((text,i)=>{
     const li=document.createElement('li');
@@ -275,6 +257,8 @@ function openNode(game,node,status){
   sheet.querySelector('[data-best]').textContent=counted?(node.stars?'내 기록 '+starText(node.stars):'아직 별이 없어요'):(node.done?'이미 마쳤어요. 다시 해도 좋아요!':'');
   const go=sheet.querySelector('[data-go]');
   go.disabled=status==='locked';
+  sheet.dataset.voiceKind=go.disabled?'locked':
+    counted?game.id:node.kind;
   go.textContent=node.done?'다시 도전 ›':'도전하기 ›';
   sheet.querySelector('[data-note]').textContent=status==='locked'?'앞 단계를 먼저 깨면 열려요.':'';
   sheet.showModal();
@@ -301,7 +285,7 @@ export function openAdventure(id){
 }
 function closeAdventure(showLobby=true){
   if(view.hidden)return;
-  mapObserver?.disconnect();cancelAnimationFrame(walkFrame);view.hidden=true;
+  mapObserver.disconnect();cancelAnimationFrame(walkFrame);view.hidden=true;
   if(showLobby){byId('lobby').hidden=false;document.querySelector('[data-entrance]')?.click()}
 }
 view.querySelector('[data-adventure-back]').onclick=()=>closeAdventure();

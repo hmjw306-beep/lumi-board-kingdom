@@ -72,8 +72,9 @@ export function createMazeScenery(scene,terrainHeight) {
   const dummy=new T.Object3D();
   let elevation=0, prop=null;
   group.userData.props=[];
-  function ornament(){
+  function ornament(kind=''){
     prop=new T.Group();group.add(prop);group.userData.props.push(prop);
+    prop.userData.kind=kind;
   }
 
   function add(geo,color,x,y,z,sx,sy,sz,rx=0,ry=0,rz=0){
@@ -145,11 +146,11 @@ export function createMazeScenery(scene,terrainHeight) {
       add(cube,0xffeedc,x+Math.sin(a)*.515*size,y(1.39),z+Math.cos(a)*.515*size,.24*size,.21*size,.09*size,0,a);
     }
   }
-  ornament();
+  ornament('tower');
   turret(-6.1,-2.8,1.17,.45);
-  ornament();
+  ornament('tower');
   turret(-3.22,-4.68,.93,.45);
-  ornament();
+  ornament('castle');
   // Keep, corner turrets, a front gate and courtyard battlements read as one silhouette.
   // Corner drum towers with recessed roof terraces and individual merlons.
   for(const cx of [5.38,7.46])for(const cz of [-4.05,-2.93]){
@@ -203,14 +204,14 @@ export function createMazeScenery(scene,terrainHeight) {
     window(x-.41,.61,z+.643,.57);
     window(x+.41,.61,z+.643,.57);
   }
-  ornament();
+  ornament('cottage-blue');
   cottage(-6.28,4.94,true);
 
-  ornament();
+  ornament('cottage-red');
   cottage(8.66,3.02,false);
 
   elevation=0;
-  ornament();
+  ornament('lookout');
   // Open lookout with a copper weather vane, clear of the summit waypoint.
   const ox=3.58,oz=-4.06;
   add(cylinder,0xb09971,ox,1.045,oz,.47,.84,.47);
@@ -224,7 +225,7 @@ export function createMazeScenery(scene,terrainHeight) {
   add(sphere,0xffc369,ox,3,oz,.087,.13,.087);
   // Branching deciduous trees with overlapping, sculpted leaf clusters.
   for(const [tx,tz,s] of [[-5.7,4,.8],[-3.4,-4.2,.75],[4.8,4.5,.7],[6.7,1.4,.8],[-6.7,-.4,.65],[3,-4.7,.7]]){
-    ornament();
+    ornament('tree');
     prop.userData.canopy=true;
     const base=terrainHeight(tx,tz);
     beam([tx,base,tz],[tx,base+.95*s,tz],.075*s,0x997559);
@@ -234,7 +235,7 @@ export function createMazeScenery(scene,terrainHeight) {
       add(sphere,[0x83b77b,0x9ac986,0xadd591][j%3],tx+dx,base+1.15*s+(j%2)*.15*s,tz+dz,.32*s,.34*s,.32*s);
     }
   }
-  ornament();
+  ornament('grass');
   // Grass clumps and flowers are clustered away from the walking corridors.
   for(let i=0;i<90;i++){
     const tx=-6.8+(i%15)*.13,tz=4.6+Math.floor(i/15)*.12;
@@ -247,7 +248,7 @@ export function createMazeScenery(scene,terrainHeight) {
     [7.9,4.35,[0xcaa2e3,0xf3b7bf]],
     [-5.15,3.1,[0xffdf8f,0xf4b285]],
   ]){
-    ornament();
+    ornament('flowers');
     for(let i=0;i<13;i++){
       const a=i*2.39996,r=.10+.14*Math.sqrt(i);
       const x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r,base=terrainHeight(x,z);
@@ -263,7 +264,7 @@ export function createMazeScenery(scene,terrainHeight) {
   // Staggered branch whorls are instanced together across the entire grove.
   const bough=new T.SphereGeometry(1,7,5);
   for(const [tx,tz,size] of [[-7,-1.6,.94],[-6.6,-1.2,.69],[-4,-3.4,.63],[-2.45,-3.5,.86],[2.9,-3.93,.82],[4.72,-3.75,1],[5,-3.18,.74],[8.88,-2.9,.96],[9.5,2.55,.73],[6.1,4.96,.58],[-6.1,3.23,.71]]){
-    ornament();
+    ornament('fir');
     elevation=terrainHeight(tx,tz);
     add(cylinder,0x805337,tx,.38*size,tz,.07*size,.76*size,.07*size);
     for(let tier=0;tier<4;tier++){
@@ -280,7 +281,7 @@ export function createMazeScenery(scene,terrainHeight) {
   prop=null;
   elevation=0;
   for(const [gx,gz] of [[-5.6,5.85],[-5.26,5.63],[-6.6,3.9],[7.7,4.63],[5.6,-2.11],[6.35,-2.02],[-4.8,-3.6],[-6.45,-1.9]]){
-    ornament();
+    ornament('grass');
     for(let j=0;j<49;j++){
       const a=j*2.4,r=.066*Math.sqrt(j),h=.12+.18*Math.abs(Math.sin(j*4));
       add(cone,[0x509144,0x9cbf51,0xd5da6f][j%3],gx+Math.sin(a)*r,terrainHeight(gx)+h*.45,gz+Math.cos(a)*r,.037,h,.031,.32*Math.cos(a),0,.33*Math.sin(a));

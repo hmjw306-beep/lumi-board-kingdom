@@ -4,6 +4,7 @@ import {makeGemWorkshop,names as jewels} from './gem-workshop.js';
 import {memoryStarLimit} from './reward-rules.js';
 import {openBeginnerGuide} from './beginner-guide.js';
 import {makeTreasureMaze} from './treasure-maze.js';
+import {makeColoring} from './coloring.js';
 import {speakLumi,stopLumi} from './lumi.js';
 import {introductions} from './voices/recordings.js';
 import {preparePlacementSound,playPlacementSound} from './sound.js';
@@ -13,7 +14,7 @@ import {burstAt,react,buzz} from './fx.js';
 const byId=id=>document.getElementById(id);
 const lobby=byId('lobby'), view=byId('activityView'), area=byId('activityContent');
 const panels={entrance:byId('roomEntrance'),strategy:byId('strategyRoom'),puzzle:byId('puzzleRoom')};
-const names={maze:'보물 미로',memory:'보물 짝맞추기',reversi:'리버시',workshop:'루미의 보석 공방'};
+const names={maze:'보물 미로',memory:'보물 짝맞추기',reversi:'리버시',workshop:'루미의 보석 공방',coloring:'색칠하기'};
 let activity=null, room='entrance', cleanup=()=>{};
 const knight=()=>byId('journeyMode').value==='knight';
 function preferences(){
@@ -79,8 +80,8 @@ function optionSelect(label,options){
   wrapper.append(select);
   return {wrapper,select};
 }
-const workshopIntro='보석을 모아 공방 카드를 사 볼까? 카드를 사면 같은 색 보석을 계속 할인받아. 컴퓨터보다 먼저 15점을 모아 봐!';
-function say(id){speakLumi(id==='reversi'?'해가 먼저 시작해. 해로 달을, 달로 해를 사이에 가두면 뒤집을 수 있어!':id==='workshop'?workshopIntro:introductions[id])}
+const workshopIntro='보석을 모아 공방 카드를 사 볼까? 카드를 사면 같은 색 보석을 계속 할인받아.';
+function say(id){speakLumi(id==='reversi'?'해가 먼저 시작해요. 해로 달을, 달로 해를 사이에 가두면 뒤집을 수 있어요.':id==='workshop'?workshopIntro:introductions[id])}
 async function tapSound(game){
   if(!byId('sound').checked)return;
   await preparePlacementSound();
@@ -148,7 +149,7 @@ function addActivityActions(body,id){
     const expanded=body.classList.toggle('activity-board-focus');
     focus.textContent=expanded?'메뉴 보기':'판 크게 보기';
     focus.setAttribute('aria-pressed',String(expanded));
-    if(expanded)body.querySelector('.terrain-maze,.memory-board,.workshop-table')?.scrollIntoView({block:'center'});
+    if(expanded)body.querySelector('.tm-field,.memory-board,.workshop-table')?.scrollIntoView({block:'center'});
     else body.scrollIntoView({block:'start'});
   });
   const stageTop=el('div','','stage-top puzzle-stage-top');
@@ -161,12 +162,21 @@ function openActivity(id){
   byId('activityView').querySelectorAll('.room-heading button:not(#activityBack)').forEach(button=>button.remove());
   activity=id;
   view.dataset.game=id;
-  byId('activityBack').textContent='‹ 홈';
+  byId('activityBack').textContent='‹ 마을';
   lobby.hidden=true;
   view.hidden=false;
-  byId('activityTitle').textContent=({reversi:'해달 정원',maze:'별등 탐험길',memory:'별먼지 다락방',workshop:'호박등 광산 공방'})[id]??names[id];
+  byId('activityTitle').textContent=({reversi:'해달 정원',maze:'별등 탐험길',memory:'별먼지 다락방',workshop:'호박등 광산 공방',coloring:'무지개 화실'})[id]??names[id];
   view.querySelector('.room-heading').append(byId('activityBack'),byId('activityTitle'));
   area.replaceChildren();
+  if(id==='coloring'){
+    // 색칠하기는 규칙이 없어서 안내판 없이 화실을 넓게 써요.
+    const studio=el('section','','activity-body stage');
+    area.append(studio);
+    cleanup=makeColoring(studio);
+    byId('activityBack').focus({preventScroll:true});
+    window.scrollTo(0,0);
+    return;
+  }
   const intro=el('aside','','activity-intro coach');
   const copy={
     maze:['길을 골라 보세요','빛나는 발자국을 눌러 루미를 옮겨요.'],
@@ -195,7 +205,7 @@ for(const entry of document.querySelectorAll('[data-activity]'))entry.onclick=()
 
 const treasureName=id=>jewels.flat()[id]??relicName(id);
 const treasureFace=id=>id>=24?relic(id):`<i class="treasure-face" style="background-position:${id%6*20}% ${Math.floor(id/6)*100/3}%"></i>`;
-const memoryLimits=[10,12,14,15,17,18,19,20,21,22,24,25,27,30,33,35,36,40,44,49];
+const memoryLimits=[10,12,14,15,17,18,20,22,24,26,28,30,32,34,36,38,40,42,44,48];
 byId('profile').addEventListener('change',()=>{if(activity)leave('entrance');preferences()});
 function makeMemory(root){
   const save=slot('memory');
@@ -335,6 +345,7 @@ function legalReversi(grid,player){
     return flips.length?[[i,flips]]:[];
   });
 }
+const reversiPlan=[[.9,1],[.7,1],[.55,2],[.42,3],[.34,4],[.28,5],[.18,6],[.24,8],[.12,9],[0,10]];
 function makeReversi(root){
   const choices=[[0,'가족 · 두 사람'],...Array.from({length:10},(_,i)=>[i+1,'컴퓨터 · Lv.'+(i+1)])];
   const {wrapper,select}=optionSelect('대결 상대',choices);
@@ -342,9 +353,10 @@ function makeReversi(root){
   status.setAttribute('role','status');
   const turnLabel=el('span','','turn');
   const counts=el('span','','reversi-counts');
-  status.append(turnLabel,counts);
+  const who=el('span','','reversi-who');
+  status.append(turnLabel,counts,who);
   const help=el('input');help.type='checkbox';help.checked=!knight();
-  const helpLabel=el('label','착수 안내');helpLabel.append(help);
+  const helpLabel=el('label','둘 곳 알려 주기');helpLabel.append(help);
   const warning=el('p','빨간 점 · 놓으면 상대가 바로 뒤집을 수 있어요.','danger-legend');
   const save=slot("reversi");
   let grid,turn,finished,lastFlips,timer,notice,helped;
@@ -380,7 +392,7 @@ function makeReversi(root){
       const title=kind==='draw'?'무승부':vsComputer?(kind==='win'?'승리!':'컴퓨터 승리'):black>white?'해 승리':'달 승리';
       const reason=grid.includes(0)?'양쪽 모두 뒤집을 수 있는 칸이 없어요.':'판에 돌이 모두 찼어요.';
       showVictory({title,detail:reason+' 해 '+black+'개 · 달 '+white+'개',kind,sound:byId('sound').checked,
-        restartMatch:reset,changeDifficulty:()=>setup.showModal(),reward:{level:Number(select.value),id:'reversi',
+        restartMatch:reset,changeDifficulty:openSetup,reward:{level:Number(select.value),id:'reversi',
           stars:kind==='win'&&vsComputer?1+(!helped)+(!helped&&black-white>=10):0},
         nextStep:vsComputer?{text:'Lv.'+(Number(select.value)+1)+' 도전',
           available:()=>Boolean(select.options[Number(select.value)+1]),
@@ -392,8 +404,21 @@ function makeReversi(root){
     }else if(turn===2&&Number(select.value))timer=setTimeout(computer,420);
   }
   function computer(){
-    const level=Number(select.value), strength=(level-1)/9;
+    // 낮은 단계의 달이는 자주 양보해요. [양보할 확률, 평소 실력]
+    const [kindness,level]=reversiPlan[Number(select.value)-1], strength=(level-1)/9;
     const candidates=legalReversi(grid,turn);
+    if(Math.random()<kindness){
+      const corners=[0,7,56,63];
+      const quality=([i,flips])=>{
+        const next=grid.slice();next[i]=turn;
+        for(const f of flips)next[f]=turn;
+        const replies=legalReversi(next,3-turn);
+        return (corners.includes(i)?20:0)-replies.length-(replies.some(([target])=>corners.includes(target))?8:0)+Math.random();
+      };
+      const gentle=candidates.map(move=>({move,value:quality(move)})).sort((a,b)=>a.value-b.value)[0];
+      if(gentle)place(...gentle.move);
+      return;
+    }
     const score=([i,flips])=>{
       const next=grid.slice();next[i]=turn;
       for(const f of flips)next[f]=turn;
@@ -418,6 +443,7 @@ function makeReversi(root){
     const black=grid.filter(i=>i===1).length,white=grid.filter(i=>i===2).length;
     turnLabel.textContent=finished?(black===white?'무승부':black>white?'해 승리':'달 승리'):(turn===1?'해':'달')+' 차례';
     counts.textContent=notice+'해 '+black+' / 달 '+white;
+    who.textContent=Number(select.value)?'나는 해, 컴퓨터 '+select.value+'단계는 달':'두 사람이 번갈아 둬요';
     const blocked=finished||turn===2&&Number(select.value)>0;
     const level=Number(select.value);
     warning.hidden=true;
@@ -446,11 +472,33 @@ function makeReversi(root){
     }));
   }
   showStageLocks(select,[true,...availableStages(profileState().stars,'reversi',10)],0);
-  const setup=el('dialog','','game-menu activity-setup');
-  const setupBody=el('div','','menu-footer');
-  setupBody.append(wrapper,helpLabel,button('대국 시작',()=>{setup.close();reset()}),button('닫기',()=>setup.close()));
-  setup.append(el('h2','새 대국'),setupBody);
-  const start=button('대국 시작',()=>setup.showModal());
+  const setup=el('dialog','','game-menu activity-setup reversi-setup');
+  const heading=el('div','','menu-heading'),title=el('h2','새 대국'),grid2=el('div','','opponent-grid');
+  title.id='reversiSetupTitle';setup.setAttribute('aria-labelledby',title.id);
+  const close=button('×',()=>setup.close());
+  close.className='menu-close';close.setAttribute('aria-label','닫기');
+  heading.append(title,close);
+  const go=button('대국 시작 ›',()=>{
+    select.value=grid2.querySelector('input:checked')?.value??select.value;
+    setup.close();reset();
+  });
+  go.className='menu-primary';
+  const footer=el('div','','menu-footer');
+  footer.append(helpLabel,go);
+  wrapper.hidden=true;
+  setup.append(heading,el('p','누구와 둘까요?','reversi-ask'),grid2,wrapper,footer);
+  const names=['가족','새싹','꼬마 기사','초보 기사','견습 기사','왕국 수비대','숙련 기사','왕실 기사','전략가','마스터','챔피언'];
+  function openSetup(){
+    grid2.replaceChildren(...[...select.options].map((option,level)=>{
+      const card=el('label'),choice=el('input');
+      choice.type='radio';choice.name='reversiLevel';choice.value=option.value;
+      choice.disabled=option.disabled;choice.checked=option.value===select.value;
+      card.append(choice,el('strong',names[level]),el('small',option.disabled?'잠김':level?'컴퓨터 '+level+'단계':'두 사람이 한 화면에서'));
+      return card;
+    }));
+    setup.showModal();
+  }
+  const start=button('대국 시작',openSetup);
   const focus=button('판 크게 보기',()=>{
     const expanded=root.classList.toggle('activity-board-focus');
     focus.setAttribute('aria-pressed',String(expanded));

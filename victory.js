@@ -1,7 +1,8 @@
-import {art} from './art.js';
 import {slot} from './journey.js';
 import {playVictorySound, preparePlacementSound, playSfx} from './sound.js';
 import {burstAt} from './fx.js';
+import {sprite} from './lumi-art.js';
+import {smooth} from './lumi-motion.js';
 import {rewardResult} from './kingdom.js';
 
 const panel=document.createElement('dialog');
@@ -10,7 +11,7 @@ panel.setAttribute('aria-labelledby','resultTitle');
 panel.setAttribute('aria-describedby','resultDetail');
 panel.innerHTML=`<div class="victory-stars" aria-hidden="true"></div>
   <div class="victory-card">
-    <div class="victory-crown" aria-hidden="true"></div>
+    <div class="victory-stage" aria-hidden="true"><i class="victory-rays"></i><div class="victory-lumi"></div><div class="victory-crown"></div></div>
     <h2 id="resultTitle"></h2>
     <p id="resultDetail"></p>
     <p class="rematch-question">한 판 더 할까요?</p>
@@ -75,6 +76,24 @@ function countUp(box){
   };
   requestAnimationFrame(step);
 }
+// 이기면 루미가 폴짝폴짝 뛰고, 지거나 비기면 옆에서 조용히 응원해요.
+const lumi=panel.querySelector('.victory-lumi');
+let lumiFrame;
+function playLumi(kind){
+  cancelAnimationFrame(lumiFrame);
+  const begin=performance.now();
+  const step=now=>{
+    if(!panel.open)return;
+    const t=Math.max(0,now-begin);
+    if(kind==='win'&&smooth()){
+      const beat=t%1500;
+      if(t<6000&&beat<1000)sprite(lumi,'Celebrate',beat/1000,0);
+      else sprite(lumi,'Arrive',.99,0);
+    }else sprite(lumi,kind==='win'?'Celebrate':'Idle',kind==='win'?.3:t%4800/4800,0);
+    if(smooth())lumiFrame=requestAnimationFrame(step);
+  };
+  step(begin);
+}
 export function hideVictory(){
   if(panel.open)panel.close();
 }
@@ -122,7 +141,8 @@ export function showVictory({title,detail,kind='win',sound=false,restartMatch,ch
   panel.dataset.result=kind;
   const game=reward?.id??(document.getElementById('gameView').hidden
     ?document.getElementById('activityView').dataset.game:document.getElementById('gameView').dataset.district);
-  trophy.innerHTML=art(({chess:'crown',gomoku:'flower',go:'fountain',janggi:'janggi',reversi:'reversi',maze:'castle',memory:'memory',workshop:'workshop'})[game])||'';
+  // 어느 놀이터에서 이겼는지 그 건물을 작은 배지로 보여 줘요.
+  trophy.innerHTML=game?'<img src="scene-art/town/house-'+game+'.webp" alt="">':'';
   trophy.dataset.game=game??'';
   panel.dataset.game=game??'';
   trophy.hidden=!game;
@@ -141,7 +161,7 @@ export function showVictory({title,detail,kind='win',sound=false,restartMatch,ch
       const star=document.createElement('i');
       const angle=i*Math.PI/16;
       const distance=180+i%5*30;
-      star.textContent=i%3===0?'◆':'✦';
+      star.textContent=i%3===0?'◆':'✦';star.dataset.tone=i%4;
       star.style.setProperty('--dx',Math.round(Math.cos(angle)*distance)+'px');
       star.style.setProperty('--dy',Math.round(Math.sin(angle)*(distance*.78))+'px');
       star.style.setProperty('--delay',i%8*28+'ms');
@@ -149,6 +169,7 @@ export function showVictory({title,detail,kind='win',sound=false,restartMatch,ch
     }
   }
   if(!panel.open)panel.showModal();
+  playLumi(kind);
   if(kind==='win'&&sound){
     preparePlacementSound();
     const board=document.getElementById('gameView');

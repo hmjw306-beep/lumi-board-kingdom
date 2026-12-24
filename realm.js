@@ -1,470 +1,377 @@
-import {state,levelOf} from './kingdom.js';
-import {nextChallenge} from './adventure.js';
+import {state} from './kingdom.js';
 import {sprite} from './lumi-art.js';
-import * as T from 'three';
-import {RoundedBoxGeometry} from './vendor/RoundedBoxGeometry.js';
-import {miniature,tower,garden,village,skyBadge,blossom,matte,studioLighting} from './clay-3d.js';
 import {smooth} from './lumi-motion.js';
-import {stageActor} from './lumi-stage.js';
 import {slot} from './journey.js';
 
-const games=[
- ['chess','체스','새벽 종탑 안뜰',0x99bed2,0xf8eddd],
- ['reversi','리버시','해달 정원',0x9a9fdb,0xf2b48c],
- ['gomoku','오목','다섯송이 꽃밭',0xbed18f,0xf2b8c6],
- ['go','바둑','대숲 연못',0x85a778,0x8fc7c2],
- ['janggi','장기','기와골 한옥 마을',0x6e8cab,0xd2a867],
- ['workshop','보석 공방','호박등 광산 공방',0xbc8069,0xd9893b],
- ['maze','보물 미로','별등 탐험길',0xaed4bf,0xffe08a],
- ['memory','짝맞추기','별먼지 다락방',0xc59588,0xead9b8]
-];
-const signs=[['map','모험 지도'],['daily','오늘의 퍼즐'],['kingdom','내 왕국']];
+// v103: 첫 화면은 '왕국 광장'이에요. 광장에서 두 마을, 루미네 집, 미션 캠프 중 한 곳을 고르고,
+// 마을에 들어가면 그 마을의 게임만 보여요. 배경은 그림이고 루미와 이름표, 건물만 위에 얹어요.
+const ART='scene-art/town/';
 const by=id=>document.getElementById(id),home=by('roomEntrance'),lobby=by('lobby');
 const elm=(tag,cls,parent,text)=>{
- const el=document.createElement(tag);el.className=cls;el.textContent=text??'';parent.append(el);return el;
+ const el=document.createElement(tag);el.className=cls;if(text)el.textContent=text;
+ if(tag==='button')el.type='button';
+ parent?.append(el);return el;
 };
-const board=elm('section','realm',home),map=elm('section','realm-map',board);
-map.setAttribute('aria-label','루미의 왕국 지도');
-const frame=elm('div','realm-frame',map),hero=elm('div','realm-hero',frame);
-hero.setAttribute('aria-hidden','true');
-const bar=elm('footer','realm-bar',board),list=elm('button','realm-list',bar,'게임 목록');
-const tip=elm('span','realm-tip',bar,'가고 싶은 동네를 눌러 봐!');
-tip.setAttribute('aria-live','polite');
-const dialog=elm('dialog','realm-menu',home),menu=elm('div','realm-grid',dialog);
-dialog.setAttribute('aria-label','게임 목록');
-const close=elm('button','realm-close',dialog,'닫기');
-close.onclick=()=>dialog.close();list.onclick=()=>travel?finish(travel.id):dialog.showModal();
+
+// 새 게임을 연결할 때는 아래 목록에서 open:false를 지우고 이름을 바꾸면 문이 열려요.
+const GAMES={
+ chess:{name:'체스',place:'새벽 종탑 안뜰',town:'duel'},
+ reversi:{name:'리버시',place:'해달 정원',town:'duel'},
+ gomoku:{name:'오목',place:'다섯송이 꽃밭',town:'duel'},
+ go:{name:'바둑',place:'대숲 연못',town:'duel'},
+ janggi:{name:'장기',place:'기와골 한옥 마을',town:'duel'},
+ workshop:{name:'보석 공방',place:'호박등 광산 공방',town:'duel'},
+ maze:{name:'보물 미로',place:'별등 탐험길',town:'explore'},
+ memory:{name:'짝맞추기',place:'별먼지 다락방',town:'explore'},
+ coloring:{name:'색칠하기',place:'무지개 화실',town:'explore'},
+ jigsaw:{town:'explore',open:false},
+ music:{town:'explore',open:false},
+ bakery:{town:'explore',open:false}
+};
+const PLAZA={
+ duel:{name:'대결 마을',place:'누구랑 겨뤄 볼까?'},
+ explore:{name:'탐험 마을',place:'혼자서 떠나 볼까?'},
+ kingdom:{name:'루미네 집',place:'내 왕국 꾸미기'},
+ camp:{name:'미션 캠프',place:'오늘은 뭘 해 볼까?'}
+};
+const TITLES={plaza:'왕국 광장',duel:'대결 마을',explore:'탐험 마을'};
+
+// 좌표는 모두 원본 그림의 픽셀이에요. 가로 그림 2576×1449, 세로 그림 1449×2576.
+// spot: 루미가 서는 곳 / via: 광장이나 마을 입구에서 그곳까지 걷는 길 / tag: 이름표 자리
+// plot: 건물이 서는 집터 [가운데 x, 가운데 y, 반지름]
+const SCENES={
+ plaza:{
+  wide:{size:[2576,1449],start:[1288,1130],lumi:300,crop:[.07,.03,.1],spots:{
+   duel:{spot:[470,905],via:[[950,1060],[740,1000]],tag:[432,1010],hit:[110,240,590,760]},
+   explore:{spot:[2195,870],via:[[1640,1060],[1880,985]],tag:[2150,985],hit:[1880,290,680,700]},
+   kingdom:{spot:[985,600],via:[[985,960],[925,830],[1010,690]],tag:[950,655],hit:[745,175,445,470]},
+   camp:{spot:[1665,600],via:[[1590,960],[1650,830],[1560,690]],tag:[1650,665],hit:[1390,215,480,440]}}},
+  tall:{size:[1449,2576],start:[725,2010],lumi:285,crop:[.09,.1,.13],spots:{
+   duel:{spot:[352,1430],via:[[520,1790],[440,1620]],tag:[330,1530],hit:[50,790,510,700]},
+   explore:{spot:[1185,1390],via:[[940,1790],[1030,1590]],tag:[1130,1500],hit:[870,880,570,640]},
+   kingdom:{spot:[490,795],via:[[500,1790],[500,1610],[610,1440],[728,1250],[728,1010],[640,890]],tag:[450,858],hit:[180,330,515,490]},
+   camp:{spot:[1060,805],via:[[950,1790],[950,1610],[840,1440],[728,1250],[728,1010],[850,890]],tag:[1060,878],hit:[780,395,510,460]}}}
+ },
+ duel:{
+  wide:{size:[2576,1449],start:[1288,1385],lumi:235,crop:[.14,.03,.02],spots:{
+   chess:{plot:[680,652,245],spot:[850,765],via:[[1288,1190],[1010,1080],[960,960],[1060,865]]},
+   reversi:{plot:[1288,600,236],spot:[1370,715],via:[[1288,1190],[1010,1080],[960,960],[1070,850],[1200,790]]},
+   gomoku:{plot:[1896,652,245],spot:[1730,765],via:[[1288,1190],[1566,1080],[1616,960],[1516,865]]},
+   go:{plot:[557,1055,293],spot:[790,1200],via:[[1080,1325],[930,1260]]},
+   janggi:{plot:[1288,985,282],spot:[1420,1140],via:[[1288,1215]]},
+   workshop:{plot:[2020,1055,293],spot:[1790,1200],via:[[1500,1325],[1650,1260]]}}},
+  tall:{size:[1449,2576],start:[725,2395],lumi:230,crop:[.06,.18,.06],spots:{
+   chess:{plot:[434,815,220],spot:[590,960],via:[[728,2150],[728,1560],[728,1060]]},
+   reversi:{plot:[1015,815,220],spot:[865,960],via:[[728,2150],[728,1560],[728,1060]]},
+   gomoku:{plot:[345,1300,253],spot:[530,1470],via:[[728,2150],[728,1600]]},
+   go:{plot:[1104,1300,253],spot:[930,1470],via:[[728,2150],[728,1600]]},
+   janggi:{plot:[322,1920,277],spot:[430,2200],via:[[560,2370]]},
+   workshop:{plot:[1125,1920,277],spot:[1040,2200],via:[[900,2370]]}}}
+ },
+ explore:{
+  wide:{size:[2576,1449],start:[1288,1385],lumi:235,crop:[.2,.06,.03],spots:{
+   jigsaw:{plot:[752,638,207],spot:[880,745],via:[[1240,1190],[1035,1075],[950,960],[1050,825]]},
+   music:{plot:[1288,528,200],spot:[1288,640],via:[[1240,1190],[1035,1075],[950,960],[1050,825],[1200,770]]},
+   bakery:{plot:[1823,638,207],spot:[1690,745],via:[[1240,1190],[1035,1075],[950,960],[1050,825],[1240,775],[1500,790]]},
+   maze:{plot:[604,985,230],spot:[735,1130],via:[[1110,1290],[920,1215]]},
+   memory:{plot:[1288,953,226],spot:[1370,1080],via:[[1260,1220],[1300,1120]]},
+   coloring:{plot:[1967,985,232],spot:[1840,1130],via:[[1450,1285],[1640,1210]]}}},
+  tall:{size:[1449,2576],start:[725,2445],lumi:230,crop:[.1,.19,.05],spots:{
+   jigsaw:{plot:[552,897,210],spot:[600,1070],via:[[740,2150],[740,1700],[740,1260]]},
+   music:{plot:[1077,910,210],spot:[1020,1080],via:[[740,2150],[740,1700],[740,1260],[880,1175]]},
+   bakery:{plot:[396,1415,224],spot:[470,1610],via:[[740,2150],[740,1720],[620,1680]]},
+   maze:{plot:[1087,1415,224],spot:[1010,1610],via:[[740,2150],[740,1720],[870,1690]]},
+   memory:{plot:[390,1960,233],spot:[470,2180],via:[[720,2330],[620,2290]]},
+   coloring:{plot:[1100,1960,233],spot:[1020,2180],via:[[740,2330],[870,2260]]}}}
+ }
+};
+const petSizes={chick:.31,cat:.39,bunny:.42,fox:.4,unicorn:.5,babydragon:.45};
+
+// ---------- 화면 뼈대 ----------
+const board=elm('section','town',home),backdrop=elm('div','town-backdrop',board),map=elm('section','town-map',board);
+map.setAttribute('aria-label','왕국 광장');
+const frame=elm('div','town-frame',map);
+const picture=elm('img','town-picture',frame);picture.alt='';picture.decoding='async';
+const layer=elm('div','town-spots',frame);
+const pet=elm('img','town-pet',frame);pet.alt='';pet.hidden=true;
+const hero=elm('div','town-hero',frame);hero.setAttribute('aria-hidden','true');
+const veil=elm('div','town-veil',board);veil.setAttribute('aria-hidden','true');
+const top=elm('div','town-top',board);
+const back=elm('button','town-back',top,'‹ 광장');back.onclick=()=>show('plaza');
+const title=elm('h2','town-title',top);
+const bar=elm('div','town-bar',board);
+const resume=elm('button','town-resume',bar);
+const list=elm('button','town-list',bar,'게임 목록');
+const tip=elm('p','town-tip',board);tip.setAttribute('aria-live','polite');tip.hidden=true;
+
+const makeDialog=(cls,label)=>{
+ const d=elm('dialog','town-menu '+cls,home);d.setAttribute('aria-label',label);
+ elm('h2','',d,label);
+ const grid=elm('div','town-grid',d);
+ const close=elm('button','town-close',d,'닫기');close.onclick=()=>d.close();
+ d.addEventListener('click',e=>{if(e.target===d)d.close()});
+ return {d,grid};
+};
+const catalog=makeDialog('town-catalog','게임 목록');
+for(const [id,g] of Object.entries(GAMES)){
+ if(g.open===false)continue;
+ const b=elm('button','',catalog.grid);
+ const im=elm('img','',b);im.alt='';im.loading='lazy';im.src=ART+'house-'+id+'.webp';
+ elm('span','',b,g.name);
+ b.onclick=()=>finish(id);
+}
+list.onclick=()=>catalog.d.showModal();
+const camp=makeDialog('town-camp','미션 캠프');
+const missions={};
+for(const [id,name] of [['map','모험 지도'],['daily','오늘의 퍼즐']]){
+ const b=elm('button','mission '+id,camp.grid);
+ elm('span','mission-art',b).setAttribute('aria-hidden','true');
+ elm('strong','',b,name);missions[id]=elm('small','',b);
+ b.onclick=()=>{camp.d.close();document.querySelector('.'+id+'-door').click()};
+}
+
+// ---------- 상태 ----------
+let scene='plaza',tall=null,active=false,raf=0,last=0;
+let at='start',pos=null,yaw=0,walk=null,trail=[],petFacing=1;
+const lastGame=()=>slot('last-game');
+const plan=()=>SCENES[scene][tall?'tall':'wide'];
+const spots=new Map();
+
+function build(){
+ const p=plan(),[w,h]=p.size;
+ spots.clear();layer.replaceChildren();
+ picture.src=backdropUrl(scene,tall);
+ backdrop.style.backgroundImage='url('+backdropUrl(scene,tall)+')';
+ board.dataset.scene=scene;
+ map.setAttribute('aria-label',TITLES[scene]);
+ title.textContent=TITLES[scene];
+ back.hidden=scene==='plaza';title.hidden=scene==='plaza';
+ // 뒤에 있는 건물부터 그려야 앞 건물이 겹친 자리에서 먼저 눌려요.
+ for(const [id,s] of Object.entries(p.spots).sort(([,a],[,b])=>(a.plot?.[1]??0)-(b.plot?.[1]??0))){
+   const info=GAMES[id]??PLAZA[id],closed=info.open===false;
+   const b=elm('button','town-spot'+(s.plot?' house':' gate')+(closed?' closed':''),layer);
+   b.dataset.place=id;
+   if(s.plot){
+     const [cx,cy,r]=s.plot,size=1.68*r;
+     b.style.cssText=`left:${(cx-size/2)/w*100}%;top:${(cy+.46*r-size)/h*100}%;width:${size/w*100}%;height:${size/h*100}%`;
+     const im=elm('img','town-house',b);im.alt='';im.src=ART+'house-'+id+'.webp';im.style.zIndex=Math.round((cy+.46*r)/10);
+   }else{
+     const [x,y,bw,bh]=s.hit;
+     b.style.cssText=`left:${x/w*100}%;top:${y/h*100}%;width:${bw/w*100}%;height:${bh/h*100}%`;
+   }
+   const plate=elm('span','town-plate',b);
+   if(closed)elm('strong','',plate,'곧 열려요');
+   else{elm('strong','',plate,info.name);elm('small','',plate,info.place)}
+   if(s.tag){
+     const [x,y,bw,bh]=s.hit;
+     plate.style.left=(s.tag[0]-x)/bw*100+'%';plate.style.top=(s.tag[1]-y)/bh*100+'%';
+   }
+   b.setAttribute('aria-label',closed?'준비 중인 건물 · 곧 열려요':info.name+' · '+info.place);
+   b.onclick=()=>go(id);
+   spots.set(id,b);
+ }
+ if(scene==='plaza'){
+   const hint=elm('button','town-hint',layer,'오늘의 퍼즐이 기다려요!');
+   const [x,y,bw]=p.spots.camp.hit;
+   hint.style.left=(x+bw*.42)/w*100+'%';hint.style.top=(y-14)/h*100+'%';
+   hint.onclick=()=>document.querySelector('.daily-door').click();
+ }
+ refresh();
+}
+const backdropUrl=(s,t)=>ART+s+(t?'-tall':'-wide')+'.webp';
+function refresh(){
+ const st=state();
+ const hint=layer.querySelector('.town-hint');
+ if(hint)hint.hidden=!document.querySelector('.daily-door.ready');
+ for(const id of ['map','daily'])missions[id].textContent=document.querySelector('.'+id+'-door small')?.textContent??'';
+ camp.grid.querySelector('.daily').classList.toggle('ready',!!document.querySelector('.daily-door.ready'));
+ const size=petSizes[st.pet];
+ if(!size)pet.removeAttribute('src');
+ else if(pet.dataset.pet!==st.pet)pet.src='pet-'+st.pet+'-wear.png';
+ pet.dataset.pet=size?st.pet:'';
+ pet.hidden=!size;
+ const id=lastGame().read(),g=GAMES[id];
+ resume.hidden=scene!=='plaza'||!g||g.open===false;
+ if(g){resume.textContent='';elm('span','',resume,'▶').setAttribute('aria-hidden','true');elm('b','',resume,g.name);resume.append(' 이어서 하기');resume.onclick=()=>finish(id)}
+}
+document.addEventListener('kingdom:change',refresh);
+
+// ---------- 크기 맞추기 ----------
+function layout(){
+ // 머리글 높이는 기기마다 달라서, 남은 화면 높이에 딱 맞춰요.
+ const room=innerHeight-(board.getBoundingClientRect().top+scrollY);
+ if(room>200)board.style.height=Math.round(room)+'px';
+ const W=map.clientWidth,H=map.clientHeight;
+ if(!W||!H)return;
+ const next=W/H<1;
+ if(next!==tall){
+   const keep=at;
+   tall=next;stop();build();
+   at=plan().spots[keep]?keep:'start';pos=spotOf(at);
+ }
+ const p=plan(),[w,h]=p.size,[cx,ct,cb]=p.crop;
+ // 화면을 가득 채우되, 건물이 잘리지 않는 만큼만 가장자리를 잘라요. 남는 곳은 흐린 배경이 채워요.
+ const scale=Math.min(Math.max(W/w,H/h),W/(w*(1-cx)),H/(h*(1-ct-cb)));
+ const fw=w*scale,fh=h*scale,over=fh-H;
+ frame.style.width=fw+'px';frame.style.height=fh+'px';
+ frame.style.left=(W-fw)/2+'px';
+ frame.style.top=(over>0?-over*ct/(ct+cb):-over)+'px';
+ board.classList.toggle('open-sky',over<-2);board.classList.toggle('open-side',fw<W-2);
+ frame.classList.toggle('compact',fw<700||H<430);
+ paint();
+}
+const spotOf=id=>id==='start'?plan().start:plan().spots[id]?.spot??plan().start;
+
+// ---------- 루미와 반려동물 그리기 ----------
+function depth(y){const [,h]=plan().size;return scene==='plaza'?.62+.42*y/h:.8+.25*y/h}
+function paint(name='Idle',phase=0){
+ if(!pos||tall===null)return;
+ const p=plan(),[w,h]=p.size,size=p.lumi*depth(pos[1]);
+ hero.style.cssText=`left:${pos[0]/w*100}%;top:${pos[1]/h*100}%;width:${size/w*100}%;z-index:${walk||scene==='plaza'?400:Math.round(pos[1]/10)+8}`;
+ sprite(hero,name,phase,yaw);
+ const ratio=petSizes[pet.dataset.pet];
+ if(!ratio)return;
+ let q=[pos[0]+size*.42,pos[1]+size*.05],hop=0;
+ if(walk&&trail.length){
+   const target=performance.now()-620;
+   q=(trail.find(t=>t.now>=target)??trail.at(-1)).p;
+   if(Math.hypot(q[0]-pos[0],q[1]-pos[1])<size*.3)q=[q[0]+size*.22,q[1]+size*.04];
+   hop=Math.abs(Math.sin(performance.now()/150))*.06;
+   const dx=pos[0]-(paint.prior??pos[0]);if(Math.abs(dx)>.5)petFacing=dx>0?-1:1;paint.prior=pos[0];
+ }else petFacing=1;
+ pet.style.cssText=`left:${q[0]/w*100}%;top:${q[1]/h*100}%;width:${size*ratio/w*100}%!important;transform:translate(-50%,${-92-hop*100}%) scaleX(${petFacing});z-index:${walk||scene==='plaza'?399:Math.round(pos[1]/10)+7}`;
+}
+
+// ---------- 걷기 ----------
+function pathTo(id){
+ const p=plan(),end=p.spots[id],from=p.spots[at];
+ const forward=[...end.via,end.spot];
+ if(walk||!from)return [pos,...forward.slice(nearest(forward,pos))];
+ // 다른 건물 앞에 서 있으면, 두 길이 갈라지는 곳까지만 되돌아가요.
+ const backward=[...from.via].reverse();
+ for(let i=0;i<backward.length;i++){
+   const j=end.via.findIndex(v=>v[0]===backward[i][0]&&v[1]===backward[i][1]);
+   if(j>=0)return [pos,...backward.slice(0,i+1),...forward.slice(j+1)];
+ }
+ return [pos,...backward,...(scene==='plaza'?[p.start]:[]),...forward];
+}
+function nearest(points,from){
+ let best=0,score=Infinity;
+ points.forEach((q,i)=>{const d=Math.hypot(q[0]-from[0],q[1]-from[1]);if(d<score){score=d;best=i}});
+ return best;
+}
+function go(id){
+ if(!SCENES[scene]?.wide.spots[id])return finish(id);
+ if(walk?.id===id||at===id||!smooth())return finish(id);
+ const points=pathTo(id),parts=[];
+ let length=0;
+ for(let i=1;i<points.length;i++){
+   const d=Math.hypot(points[i][0]-points[i-1][0],points[i][1]-points[i-1][1]);
+   if(d>1){parts.push({a:points[i-1],b:points[i],d,from:length});length+=d}
+ }
+ if(!parts.length)return finish(id);
+ trail=[];paint.prior=undefined;
+ // 산책하듯 걸어요: 1초에 제 키의 1.3배쯤. 아주 먼 길만 조금 서둘러서 4초 안에 도착해요. 한 번 더 누르면 바로 들어가요.
+ walk={id,parts,length,start:performance.now(),time:Math.min(4000,Math.max(900,length/(plan().lumi*1.3)*1000+350))};
+ for(const [key,b] of spots)b.toggleAttribute('data-going',key===id);
+ say(GAMES[id]?.open===false?'':'한 번 더 누르면 바로 들어가요');
+}
+function stop(){walk=null;trail=[];for(const b of spots.values())b.removeAttribute('data-going')}
+// 출발·도착 15%만 부드럽게 하고, 그 사이는 같은 빠르기로 걸어요.
+function stride(t){const e=.15,top=1/(1-e);return t<e?top*t*t/(2*e):t>1-e?1-top*(1-t)**2/(2*e):top*(t-e/2)}
+function step(now){
+ const t=Math.min(1,(now-walk.start)/walk.time),eased=stride(t),dist=eased*walk.length;
+ const part=walk.parts.findLast(p=>p.from<=dist)??walk.parts[0],u=Math.min(1,(dist-part.from)/part.d);
+ pos=[part.a[0]+(part.b[0]-part.a[0])*u,part.a[1]+(part.b[1]-part.a[1])*u];
+ yaw=Math.round(Math.atan2(part.b[0]-part.a[0],part.b[1]-part.a[1])*4/Math.PI)*Math.PI/4;
+ trail.push({now,p:pos});while(trail.length>90)trail.shift();
+ paint('HomeWalk',dist/(plan().lumi*1.15)%1);
+ if(t<1)return;
+ const id=walk.id;yaw=0;stop();at=id;paint();
+ finish(id);
+}
+let tipTimer;
+function say(text,keep=1500){
+ clearTimeout(tipTimer);tip.textContent=text;tip.hidden=!text;
+ if(text)tipTimer=setTimeout(()=>{tip.hidden=true},keep);
+}
+
+// ---------- 들어가기 ----------
+function finish(id){
+ catalog.d.close();
+ if(SCENES[scene].wide.spots[id]){at=id;pos=spotOf(id);yaw=0}
+ stop();if(active)paint();
+ if(GAMES[id]?.open===false)return say('아직 준비하고 있대. 조금만 기다려 줘!',2600);
+ say('');
+ if(id==='duel'||id==='explore')return show(id);
+ if(id==='camp'){refresh();return camp.d.showModal()}
+ if(id==='map'||id==='daily'||id==='kingdom')return document.querySelector('.'+id+'-door').click();
+ enter(id);
+}
 function enter(id){
- dialog.close();
- if(signs.some(([k])=>k===id))return document.querySelector('.'+id+'-door').click();
  const card=document.querySelector('#lobby [data-game="'+id+'"]');
  if(card){card.click();by('resumeBoard').click()}
  else document.querySelector('#lobby [data-activity="'+id+'"]').click();
 }
-const buttons=new Map(), props=new Map();
-for(const [id,name,place,color] of [...games,...signs]){
- const b=elm('button',place?'realm-place':'realm-sign',frame);
- b.dataset.place=id;
- if(place){
-   b.style.setProperty('--local','#'+color.toString(16));
-   elm('strong','',b,name);elm('small','',b,place);
- }else b.textContent=name;
- if (id==='kingdom'||id==='daily'||id==='map') {
-   const prop=elm('span','realm-prop '+id,b);
-   prop.setAttribute('aria-hidden','true');
-   props.set(id,prop);
- }
- let lastTouch = -Infinity;
- b.addEventListener('pointerup',event=>{
-   if(event.pointerType!=='touch'||!event.isPrimary)return;
-   const hit=document.elementFromPoint(event.clientX,event.clientY);
-   if(hit?.closest('[data-place]')!==b)return;
-   lastTouch=performance.now();
-   go(id);
- });
- b.onclick=event=>{
-   if(event.detail&&performance.now()-lastTouch<450)return;
-   go(id);
+let switching;
+function show(next,{quick=false,focus}={}){
+ clearTimeout(switching);
+ const swap=()=>{
+   const from=scene;
+   scene=next;stop();say('');
+   if(tall===null)return;
+   build();
+   at=focus&&plan().spots[focus]?focus:next==='plaza'&&plan().spots[from]?from:'start';
+   pos=spotOf(at);yaw=0;layout();
+   board.classList.remove('veiled');
+   if(!quick)(next==='plaza'?spots.get(at):back)?.focus({preventScroll:true});
  };
- buttons.set(id,b);
- const shortcut=elm('button','',menu,name);shortcut.onclick=()=>finish(id);
+ if(quick||!smooth()||!active){swap();board.classList.remove('veiled');return}
+ board.classList.add('veiled');
+ const im=new Image();im.src=backdropUrl(next,tall);
+ const ready=im.decode?.().catch(()=>{})??Promise.resolve();
+ switching=setTimeout(()=>Promise.race([ready,new Promise(r=>setTimeout(r,900))]).then(swap),230);
 }
 
-const vec=(x,z,y=.07)=>new T.Vector3(x,y,z);
-const TAU=Math.PI*2;
-// Roads and traversals share the maze's curved, bidirectional graph structure.
-function plan(tall){
- const points={plaza:vec(0,0)},roads=[];
- const locations=tall?[[-4,-9],[4,-9],[-4.4,3],[4.4,3],[-4.4,-3.45],[4.4,-3.45],[-4,8.3],[4,8.3]]:
-   [[-8.36,-5.08],[-2.88,-5.36],[2.88,-5.36],[8.36,-5.08],[-9,.37],[9,.37],[-5.64,5.35],[5.64,5.35]];
- const nodes=tall?{north:[0,-6.1],south:[0,6.05],west:[-1.7,0],east:[1.7,0]}:
-   {north:[0,-2.5],south:[0,3.1],west:[-5.6,-1.33],east:[5.6,-1.33]};
- for(const [id,[x,z]] of Object.entries(nodes))points[id]=vec(x,z);
- games.forEach(([id],i)=>{
-   const [x,z]=locations[i];
-   points[id]=vec(x-Math.sign(x)*(tall?1.83:1.92),z+(z<0?.95:-.84));
- });
- points.map=vec(...(tall?[0,-4.2]:[-3.65,1.94]));
- points.daily=vec(...(tall?[0,3.36]:[3.65,1.94]));
- points.kingdom=vec(0,tall?10:7.33);
- function road(a,b,bend=0){
-   const p=points[a],q=points[b],mid=p.clone().lerp(q,.5);
-   mid.x+=bend*(q.z-p.z);mid.z-=bend*(q.x-p.x);
-   const curve=new T.CatmullRomCurve3([p,mid,q]);
-   roads.push({a,b,curve,cost:curve.getLength()});
- }
- for(const k of ['west','east'])road('plaza',k,.06);
- if(tall){
-   road('plaza','map');road('map','north');road('plaza','daily');road('daily','south');
- }else{
-   road('plaza','north');road('plaza','south');
-   road('plaza','map',.12);road('plaza','daily',-.12);
- }
- road('south','kingdom');
- const hubs=tall?['north','north','west','east','west','east','south','south']:['west','north','map','daily','west','east','south','south'];
- games.forEach(([id],i)=>road(hubs[i],id,i%2?.1:-.1));
- // Anchor the props to the open lawn beside the central paths.
- // Keep the approach nodes unchanged for walking and saved locations.
- const signs=tall?{map:vec(-1.67,-4.87),daily:vec(1.78,4.62)}
-   :{map:vec(-2.8,.17),daily:vec(2.9,.45)};
- return {points,roads,locations,signs};
-}
-function route(from,to){
- const queue=[{key:from,cost:0,steps:[]}],visited=new Set();
- while(queue.length){
-   queue.sort((a,b)=>a.cost-b.cost);
-   const {key,cost,steps}=queue.shift();
-   if(key===to)return steps;
-   if(visited.has(key))continue;
-   visited.add(key);
-   for(const e of graph.roads)if(e.a===key||e.b===key){
-     const forward=key===e.a;
-     queue.push({key:forward?e.b:e.a,cost:cost+e.cost,steps:[...steps,{...e,forward}]});
-   }
- }
-}
-function structure(index){
- const [id,,,base,trim]=games[index],g=new T.Group();
- function put(o,x=0,y=0,z=0,s=1){o.position.set(x,y,z);o.scale.setScalar(s);g.add(o);return o}
- put(miniature((add,oval,drum,brick)=>{
-   drum(base,0,.09,0,1.54,.18,1.48);
-   drum(id==='go'?trim:0xffeac1,0,.19,0,1.42,.09);
-   if(id==='chess'){
-     drum(base,0,2.89,0,.045,.73);
-     brick(0x6ea2c6,.29,3.12,0,.57,.32,.1);
-     oval(0xffc666,0,3.31,0,.088,.088,.088);
-   }
-   if(id==='janggi'){
-     for(const x of [-1,1]){
-      drum(0x9b4934,x,.7,.87,.038,1);
-      oval(0xff9c45,x,1,.87,.21,.32,.21);
-      drum(trim,x,1.29,.87,.17,.08);
-     }
-   }
-   if(['workshop','memory','maze','gomoku'].includes(id)){
-     const wall=id==='workshop'?0xd69e77:0xffefce;
-     brick(wall,0,.88,0,1.94,1.35,1.44);
-     const roof=new T.Shape();roof.moveTo(-1,0);roof.lineTo(0,.89);roof.lineTo(1,0);roof.closePath();
-     add(new T.ExtrudeGeometry(roof,{depth:1.42,bevelEnabled:false}),wall,0,1.5,-.71);
-     for(const side of [-1,1]){
-       for(let i=-3;i<=3;i++)add(new RoundedBoxGeometry(1.63,.16,.303,2,.07),id==='gomoku'?trim:base,side*.57,1.98,i*.27,0,0,-side*.695);
-       brick(0xa76e4a,side*.85,.86,.735,.115,1.34,.132);
-       brick(0xce8855,side*.611,1.02,.75,.335,.45,.086);
-       brick(0xffdb87,side*.611,1.02,.8,.235,.312,.05);
-     }
-     brick(0x754436,0,.642,.77,.66,.86,.11);
-     oval(0x754436,0,1.065,.77,.33,.28,.061);
-     brick(trim,0,2.51,0,.22,.2,2.1);
-     if(id==='workshop'){
-       for(let j=0;j<5;j++)add(new T.OctahedronGeometry(.274),[0x7dcad9,0xfda43e,0xd079b4][j%3],.58+j*.19,.41+j%2*.24,.98);
-       brick(0x874a3d,-.68,2.16,-.45,.38,.84,.42);
-       brick(trim,-.68,2.63,-.45,.48,.15,.53);
-     }
-     if(id==='memory')for(let j=0;j<3;j++){
-       brick(0x916347,.87,.36+.23*j,.98,.84,.22,.42);
-       brick(trim,.87,.36+.23*j,1.22,.69,.16,.06);
-       oval(0xb37e34,.87,.36+.23*j,1.29,.08,.06,.05);
-     }
-     if(id==='maze'||id==='memory'){
-       const star=new T.Shape();
-       for(let i=0;i<10;i++){
-         const a=TAU*i/10+Math.PI/2,r=i%2?.17:.36;
-         star[i?'lineTo':'moveTo'](r*Math.cos(a),r*Math.sin(a));
-       }
-       add(new T.ExtrudeGeometry(star,{depth:.1,bevelSize:.025,bevelThickness:.03}),0xffc34c,0,1.83,.83);
-     }
-   }
- }));
- if(id==='chess'){put(tower(true),0,.22);for(const x of [-1,1])put(tower(false),x,.21,.16,.59)}
- if(id==='janggi')put(village(id,true),0,.21,0,1.31);
- if(id==='go'){put(garden(true),-.4,.19,-.2,.92);put(garden(false),.59,.22,.35,.75)}
- if(id==='gomoku'){
-   put(village(id,true),0,.24,1.32,.8);
-   for(let j=-2;j<=2;j++)put(blossom(),j*.46,.36,1.05,.56);
- }
- if(id==='reversi'){
-   for(const a of [-1,1]){
-     put(village(id,a<0),a*.62,.22,0,.81);
-     put(skyBadge(a<0),a*.64,1.4,0,1.19).rotation.x=.68;
-   }
- }
- return g;
-}
-function makeScene(){
- const world=new T.Scene(),sun=new T.DirectionalLight();
- world.add(sun,new T.HemisphereLight());
- studioLighting(world,sun,{}, {},renderer)(true,false);
- sun.castShadow=true;sun.position.set(11,21,-7);
- Object.assign(sun.shadow.camera,{left:-18,right:18,top:18,bottom:-18,far:55});
- sun.shadow.camera.updateProjectionMatrix();sun.shadow.mapSize.set(1536,1536);
- sun.shadow.normalBias=.021;sun.shadow.radius=4;
- const w=tall?13.38:22.68,d=tall?21.7:15.7;
- const slab=(x,y,z,colour,h,rad,dx=0,dz=0)=>{
-   const mesh=new T.Mesh(new RoundedBoxGeometry(x,h,z,4,rad),matte(colour));
-   mesh.position.set(dx,y,dz);mesh.receiveShadow=true;mesh.castShadow=true;world.add(mesh);
- };
- slab(w-.35,-.74,d-.28,0xb27c60,1.14,.49);
- slab(w,-.34,d,0xaad07b,.68,.32);
- const ground=miniature((add,oval,drum,brick)=>{
-   for(let j=0;j<34;j++)oval(0xe4b788,(j/34-.485)*(w-.88),-.89+.08*Math.sin(j*3),d/2-.14,.106+.039*(j%4),.105,.062);
-   drum(0xd59a61,0,.044,0,1.68,.09);
-   drum(0xffdc9f,0,.102,0,1.58,.065);
-   drum(0xffefcd,0,.146,0,1.26,.045);
-   for(let i=0;i<18;i++)oval(0xfdf0cb,1.411*Math.cos(TAU*i/18),.14,1.411*Math.sin(TAU*i/18),.071,.02,.071);
-   const samples=[];
-   for(const {curve,cost,b} of graph.roads){
-     const n=Math.ceil(cost/.29);
-     for(let i=0;i<=n;i++){
-       const p=curve.getPointAt(i/n),v=curve.getTangentAt(i/n),rot=Math.atan2(v.x,v.z);
-       samples.push(p);
-       if(Math.hypot(p.x,p.z)<1.45)continue;
-       const bridge=b==='kingdom'&&p.z>graph.points.kingdom.z-2.55;
-       add(new RoundedBoxGeometry(bridge?1.39:.77,.087,.327,1,.04),bridge?0xc8854f:i%3===0?0xf1c788:0xffdda4,p.x,.045,p.z,0,rot);
-       if(bridge&&i%3===0)for(const side of [-1,1]){
-         drum(0x885033,.71*side,.35,p.z,.081,.7);
-         drum(0xffd56e,.71*side,.71,p.z,.087,.09);
-       }
-     }
-   }
-   const bridgeEnd=graph.points.kingdom.z;
-   // 성 앞 연못은 네모 대신 둥근 연못이에요(테두리는 한 톤 진한 물빛).
-   add(new T.CylinderGeometry(1,1,.05,56).scale(2.42,1,1.06),0x4aa8b8,0,.012,bridgeEnd-1.18);
-   add(new T.CylinderGeometry(1,1,.05,56).scale(2.28,1,.96),0x6cc7d2,0,.026,bridgeEnd-1.18);
-   for(const s of [-1,1]){
-     brick(0x935935,s*.71,.51,bridgeEnd-1.15,.085,.1,2.42);
-     for(let i=0;i<4;i++)oval(0xc2f1ea,s*(1.06+.32*(i%3)),.066,bridgeEnd-.49-i*.38,.18,.014,.028);
-   }
-   let seed=49;
-   const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
-   const planted=[];
-   for(let i=0;i<520;i++){
-     const x=(rand()-.5)*(w-1.15),z=(rand()-.5)*(d-1.24);
-     const tree=i<150,r=tree?.27+.34*rand():.115+.128*rand();
-     if(Math.hypot(x,z)<2.05||Math.abs(x)<2.8&&z>bridgeEnd-3||
-        graph.locations.some(([a,b])=>Math.hypot(a-x,b-z)<1.55+r||Math.abs(a-x)<2.17&&z>b&&z-b<2.63)||
-        samples.some(p=>Math.hypot(x-p.x,z-p.z)<.61+r)||
-        planted.some(([a,b,c])=>Math.hypot(a-x,b-z)<c+r))continue;
-     planted.push([x,z,r]);
-     if(tree){
-       const pink=i%5===0;
-       drum(0x855240,x,r*.75,z,.11,r*1.5);
-       for(let j=0;j<5;j++){
-         const a=j*2.43;
-         oval(pink?[0xf28ea9,0xffb9cb][j%2]:[0x549756,0x74ad54,0x92c963][j%3],x+Math.cos(a)*r*.49,r*(j?1.89:2.47),z+Math.sin(a)*r*.49,r*.76,r*.83,r*.76);
-       }
-     }else{
-       oval(0x73af62,x,.085,z,r,.13,r);
-       for(let j=0;j<3;j++)oval([0xffdd77,0xfffaf0,0xff8eac][(i+j)%3],x+.118*Math.cos(j*2),.232,z+.12*Math.sin(j*2),.08,.071,.08);
-     }
-     if(planted.length>105)break;
-   }
- });
- world.add(ground);
- graph.locations.forEach(([x,z],index)=>{
-   const block=structure(index);
-   block.rotation.y=x>0?-.23:.23;
-   block.position.set(x,0,z);world.add(block);
- });
- return world;
-}
-let cruise,tall,graph,camera,renderer,actor,world,current='plaza',travel,yaw=0,last=0,raf=0;
-let active=false,disabled=false,cachedSize="";
-const storage=()=>slot('realm-location');
-function place(){return storage().read()||'plaza'}
-function project(p){
- const v=p.clone().project(camera);
- return [(v.x+1)*50,(1-v.y)*50];
-}
-function showSprite(p,name,phase){
- const [x,y]=project(p);
- hero.style.left=x+'%';hero.style.top=y+'%';
- sprite(hero,name,phase,yaw);
-}
-function destroyWorld(){
- world?.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});
- world=null;
-}
-function useImage(){
- disabled=true;
- if(renderer)renderer.domElement.hidden=true;
- hero.hidden=false;frame.classList.remove('live');
-}
-function layout(){
- const next=map.clientWidth/map.clientHeight<.99;
- const change=next!==tall;
- if(!map.clientWidth||!map.clientHeight)return;
- tall=next;
- const W=tall?14.45:24,H=tall?19.8:15.4;
- const width=Math.min(map.clientWidth,map.clientHeight*W/H);
- const height=Math.min(map.clientHeight,width*H/W*(tall&&map.clientWidth<=500?1.31:1));
- frame.style.width=width+'px';frame.style.height=height+'px';
- frame.classList.toggle('tall',tall);
- if(change){
-   graph=plan(tall);
-   cruise=Math.max(...[...buttons.keys()].map(id=>pathLength(route("plaza",id))))/(3-.3);
-   if(travel){travel=null;tip.textContent="가고 싶은 동네를 눌러 봐!";for(const b of buttons.values())b.removeAttribute("aria-current")}
-   current=graph.points[place()]?place():'plaza';
-   camera=new T.OrthographicCamera(-W/2,W/2,H/2,-H/2,.1,100);
-   camera.position.set(0,24,21);camera.lookAt(0,0,0);camera.updateMatrixWorld();
-   for(const [i,[id]] of games.entries()){
-     const [x,z]=graph.locations[i],[u,v]=project(vec(x,z+(tall?2.0:1.59)));
-     const b=buttons.get(id);b.style.left=u+'%';b.style.top=v+'%';
-   }
-   for(const [id] of signs){
-     const [x,y]=project(graph.signs[id]??graph.points[id]),b=buttons.get(id);
-     b.style.left=x+'%';b.style.top='calc('+y+'% + '+(id==='kingdom'?17:13)+'px)';
-   }
-   updateProps();
-   destroyWorld();
- }
- if(!disabled){
-   try{
-     if(!renderer){
-       renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'});
-       renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
-       renderer.shadowMap.autoUpdate=false;
-       frame.prepend(renderer.domElement);
-       renderer.domElement.addEventListener('webglcontextlost',useImage);
-       actor=stageActor(renderer);
-     }
-     const size=[tall,Math.round(width),Math.round(height),devicePixelRatio].join("-");
-     if(!change&&size===cachedSize){if(!travel)paint(graph.points[current],"Idle",0);return}
-     renderer.setPixelRatio(Math.min(devicePixelRatio,1.55));
-     renderer.setSize(Math.round(width),Math.round(height),false);
-     world??=makeScene();
-     renderer.shadowMap.needsUpdate=true;
-     actor.cache(world,camera);
-     cachedSize=size;
-     frame.classList.add('live');
-   }catch(err){console.warn('왕국 지도',err);useImage()}
- }
- paint(graph.points[current],'Idle',0);
-}
-function paint(p,name,phase){
- const scale=tall?1.04:1.17;
- if(!disabled&&actor?.ready){
-   hero.hidden=true;
-   const pos=p.clone();
-   if(pos.length()<1.52)pos.y=.17;
-   try{actor.paint(pos,yaw,name,phase,1,camera,false,scale);return}
-   catch{useImage()}
- }
- hero.hidden=false;showSprite(p,name,phase);
-}
-function finish(id){
- clearTimeout(queuedTimer);travel=null;current=id;yaw=0;direction=0;
- storage().write(id);
- tip.textContent='가고 싶은 동네를 눌러 봐!';
- for(const b of buttons.values())b.removeAttribute('aria-current');
- if(graph)paint(graph.points[id],'Idle',0);
- enter(id);
-}
-const ramp=.3, greeting=.36;
-let queuedTimer, direction=0, directionTime=0;
-const pathLength=path=>path.reduce((total,edge)=>total+edge.cost,0);
-function highlight(id){
- for(const [key,button] of buttons) {
-   if(key===id)button.setAttribute('aria-current','true');
-   else button.removeAttribute('aria-current');
- }
-}
-function fromRoad(at,id){
- const {edge,fraction}=at;
- const towardEnd=route(edge.forward?edge.b:edge.a,id);
- const towardStart=route(edge.forward?edge.a:edge.b,id);
- const remaining=edge.cost*(1-fraction), passed=edge.cost*fraction;
- return remaining+pathLength(towardEnd)<=passed+pathLength(towardStart)
-   ? [{...edge,offset:fraction,cost:remaining},...towardEnd]
-   : [{...edge,forward:!edge.forward,offset:1-fraction,cost:passed},...towardStart];
-}
-function go(id){
- if(travel?.id===id)return finish(id);
- if(!smooth()||(!travel&&current===id))return finish(id);
- highlight(id);
- clearTimeout(queuedTimer);
- const previous=travel;
- travel={id,at:previous?.at,position:previous?.position,destination:previous?.destination,requested:performance.now()};
- queuedTimer=setTimeout(()=>{if(travel?.id===id&&travel.start==null)finish(id)},1000);
- tip.textContent='한 번 더 누르면 바로 들어가요';
-}
-function begin(now){
- const path=(travel.at?fromRoad(travel.at,travel.id):route(travel.destination??current,travel.id)).filter(edge=>edge.cost>.00001);
- const length=pathLength(path), speed=cruise;
- const duration=Math.max(2*ramp,length/speed+ramp);
- Object.assign(travel,{path,length,speed:length/(duration-ramp),duration,start:now});
- clearTimeout(queuedTimer);
-}
-function follow(now){
- const t=(now-travel.start)/1000;
- const {duration,id,speed,path}=travel;
- if(t>=duration){
-   travel.at=null;travel.destination=id;
-   if(t>=duration+.2+greeting)return finish(id);
-   paint(graph.points[id],t<duration+.2?'Idle':'Arrive',t<duration+.2?0:(t-duration-.2)/greeting);
-   return;
- }
- const remaining=duration-t;
- const distance=speed*(t<ramp?t*t/(2*ramp):remaining<ramp?duration-ramp-remaining*remaining/(2*ramp):t-ramp/2);
- let local=distance;
- const edge=path.find(segment=>{
-   if(local<=segment.cost)return true;
-   local-=segment.cost;return false;
- });
- if(!edge){paint(graph.points[id],'Idle',0);return}
- const fraction=(edge.offset??0)+local/graph.roads.find(road=>road.curve===edge.curve).cost;
- const u=Math.max(0,Math.min(1,edge.forward?fraction:1-fraction));
- const p=edge.curve.getPointAt(u), tangent=edge.curve.getTangentAt(u);
- const target=(Math.round(Math.atan2(tangent.x,tangent.z)*4/Math.PI)+(edge.forward?0:4)+8)%8;
- if(direction!==target&&now-directionTime>=65){
-   const delta=(target-direction+8)%8;
-   direction=(direction+(delta<=4?1:7))%8;
-   directionTime=now;
- }
- yaw=direction*Math.PI/4;
- travel.at={edge:{...edge,cost:graph.roads.find(road=>road.curve===edge.curve).cost},fraction};
- travel.position=p;
- const cycle=distance/cruise*10/8;
- paint(p,'HomeWalk',cycle%1);
-}
 function tick(now){
  if(!active)return;
  raf=requestAnimationFrame(tick);
- if(!graph||(!travel&&now-last<66))return;
- last=now;
- if(travel){
-   if(travel.start==null){
-     if(now-travel.requested>=1000)return finish(travel.id);
-     if(!disabled&&!actor?.ready)return;
-     begin(now);
-   }
-   follow(now);
- }else paint(graph.points[current],'Idle',smooth()?now%4800/4800:0);
+ if(walk)return step(now);
+ if(now-last<90)return;
+ last=now;paint('Idle',smooth()?now%4800/4800:0);
 }
-function updateProps(){
- const castle=props.get('kingdom');
- // 홈 화면의 왕국은 실제 성 그림이에요. 성을 키우면 2·3단계 그림으로 바뀌어요.
- const st=state();
- castle.dataset.level=Math.max(1,levelOf(st,'castle'));
- castle.classList.toggle('empty',!st.built.length);
- props.get('daily').classList.toggle('unread',!!document.querySelector('.daily-door.ready'));
- const target=nextChallenge()?.game.id;
- if(camera&&graph?.points[target]){
-   const [x,y]=project(graph.signs.map),[dx,dy]=project(graph.points[target]);
-   props.get('map').style.setProperty('--arrow',Math.atan2(dy-y,dx-x)+'rad');
- }
+// 게임을 하고 나오면 그 게임이 있는 마을로, 다른 화면에서 나오면 광장으로 돌아와요.
+function remember(){
+ const game=!by('gameView').hidden?by('lobbyFeature').dataset.feature:!by('activityView').hidden?by('activityView').dataset.game:null;
+ if(!GAMES[game])return;
+ lastGame().write(game);
+ landing={scene:GAMES[game].town,focus:game};
 }
-document.addEventListener('kingdom:change',updateProps);
+let landing=null;
 function visible(){
  const on=!lobby.hidden&&!home.hidden;
+ if(!on)remember();
  if(active===on)return;
  active=on;cancelAnimationFrame(raf);
- if(!on){clearTimeout(queuedTimer);travel=null;highlight(null);return}
- layout();updateProps();raf=requestAnimationFrame(tick);
+ if(!on){stop();say('');return}
+ if(landing)show(landing.scene,{quick:true,focus:landing.focus});
+ landing=null;
+ layout();refresh();raf=requestAnimationFrame(tick);
 }
 const monitor=new MutationObserver(visible);
-for(const section of [home,lobby])monitor.observe(section,{attributes:true,attributeFilter:['hidden']});
-new ResizeObserver(()=>{if(active)layout()}).observe(map);
-by('profile').addEventListener('change',()=>{
- if(active){current=graph.points[place()]?place():'plaza';travel=null;yaw=0}
+for(const id of ['roomEntrance','lobby','gameView','activityView'])monitor.observe(by(id),{attributes:true,attributeFilter:['hidden']});
+for(const id of ['kingdomView','adventureView']){
+ const v=by(id);
+ if(v)new MutationObserver(()=>{if(!v.hidden)landing={scene:'plaza',focus:id==='kingdomView'?'kingdom':'camp'}}).observe(v,{attributes:true,attributeFilter:['hidden']});
+}
+by('brandHome').addEventListener('click',()=>{
+ landing=null;
+ if(active)show('plaza');
+ else queueMicrotask(()=>show('plaza',{quick:true}));
 });
+new ResizeObserver(()=>{if(active)layout()}).observe(map);
+addEventListener('resize',()=>{if(active)layout()});
+by('profile').addEventListener('change',()=>{landing=null;show('plaza',{quick:true});at='start';if(tall!==null)pos=spotOf(at);refresh()});
 visible();
+// 마을 그림은 광장이 뜬 뒤에 미리 받아 두어, 문을 열 때 기다리지 않게 해요.
+addEventListener('load',()=>setTimeout(()=>{for(const s of ['duel','explore'])new Image().src=backdropUrl(s,tall)},1800));

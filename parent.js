@@ -1,6 +1,6 @@
 // 부모님 공간: 어른 확인, 사용 시간 기록, 하루 놀이 시간 제한, 리포트, 기록 백업.
 // 모든 기록은 이 기기에만 저장되고 어디에도 보내지 않아요.
-import {state,activeProfile,listProfiles,deleteProfile,totalStars,STICKERS,today,toast,leaveOtherScreens,openProfiles} from './kingdom.js';
+import {state,activeProfile,listProfiles,deleteProfile,resetProfileProgress,totalStars,STICKERS,today,toast,leaveOtherScreens,openProfiles} from './kingdom.js';
 import {courses} from './school.js';
 import {speakLumi,stopLumi} from './lumi.js';
 
@@ -13,7 +13,7 @@ const josa=(word,withFinal,without)=>{
 };
 const el=(tag,className,text)=>{const e=document.createElement(tag);if(className)e.className=className;if(text!=null)e.textContent=text;return e};
 
-const CATEGORY={workshop:'💎 보석 공방',chess:'♞ 체스',gomoku:'⚫ 오목',go:'⚪ 바둑',janggi:'🏯 장기',reversi:'🔄 리버시',maze:'🗝️ 보물 미로',
+const CATEGORY={coloring:'🎨 색칠하기',workshop:'💎 보석 공방',chess:'♞ 체스',gomoku:'⚫ 오목',go:'⚪ 바둑',janggi:'🏯 장기',reversi:'🔄 리버시',maze:'🗝️ 보물 미로',
   memory:'🃏 짝맞추기',daily:'🧩 오늘의 퍼즐',kingdom:'🏰 왕국·모험 지도',lobby:'🏠 둘러보기'};
 const BOARD_GAMES=[['chess','체스'],['gomoku','오목'],['go','바둑'],['janggi','장기']];
 const LIMITS=[0,15,20,30,45,60,90];
@@ -53,8 +53,8 @@ function category(){
   if(document.querySelector('dialog.daily-menu[open]'))return 'daily';
   if(!byId('gameView').hidden)return document.querySelector('button[data-game][aria-pressed="true"]')?.dataset.game??'chess';
   if(!byId('activityView').hidden){
-    const title=byId('activityTitle').textContent;
-    return title.includes('미로')?'maze':title.includes('짝')?'memory':title.includes('리버시')?'reversi':title.includes('보석 공방')?'workshop':'lobby';
+    // 방 이름이 바뀌어도 놀이 시간이 맞는 게임에 쌓이도록 게임 번호를 직접 읽어요.
+    return byId('activityView').dataset.game in CATEGORY?byId('activityView').dataset.game:'lobby';
   }
   if(byId('kingdomView')?.hidden===false||byId('adventureView')?.hidden===false)return 'kingdom';
   return 'lobby';
@@ -92,7 +92,7 @@ function checkLimit(){
     else if(left<=300&&!n.warned5){n.warned5=true;toast('⏰ 놀이 시간이 5분 남았어요. 마무리할 준비를 해요!');}
     return;
   }
-  if(restDialog.open||panel.open||gate.open)return; // 부모님이 설정하는 중에는 기다려요.
+  if(restDialog.open||panel.open||gate.open||document.querySelector('.profile-menu[open][data-welcome]'))return;
   if(inPlay()){
     if(!n.graceUntil){
       n.graceUntil=Date.now()+5*60000;
@@ -266,6 +266,47 @@ function render(){
   if(graduatedNames.length)summary+=' '+graduatedNames.join('·')+' 졸업 대국을 마쳤어요.';
   body.append(el('p','parent-summary',summary));
 
+  const progress=section('캐릭터 관리');
+  progress.append(el('p','parent-hint',p.name+'의 이름과 얼굴을 유지한 채 새로 시작할 수 있어요.'));
+  const profileActions=el('div','parent-actions');
+  function profileAction(label,description,confirmLabel,run){
+    const button=el('button','parent-danger',label);
+    button.type='button';
+    button.onclick=()=>{
+      progress.querySelector('.restore-confirm')?.remove();
+      const box=el('div','restore-confirm');
+      box.append(el('p','',description));
+      const cancel=el('button','','취소');
+      cancel.type='button';
+      cancel.onclick=()=>{box.remove();button.focus()};
+      const confirm=el('button','parent-danger',confirmLabel);
+      confirm.type='button';confirm.onclick=run;
+      box.append(cancel,confirm);
+      progress.append(box);
+      cancel.focus();
+    };
+    profileActions.append(button);
+  }
+  profileAction('처음부터 시작',p.name+'의 별, 보석, 왕국, 스티커, 저장된 대국과 게임 진도가 지워져요. 놀이 시간과 제한은 유지돼요. 진도를 되돌릴 수 없어요.','진도 지우기',()=>{
+    if(!resetProfileProgress(p.id)){toast('진도를 지우지 못했어요. 잠시 후 다시 해 주세요.');return}
+    if(p.id===activeProfile().id){location.reload();return}
+    render();
+    toast(p.name+'의 게임 진도를 지웠어요.');
+  });
+  const lastCharacter=profiles.length===1;
+  const deleteDescription=lastCharacter
+    ?p.name+'의 캐릭터와 게임 진도를 지우고 새 이름과 얼굴을 고르는 화면을 열어요. 놀이 시간과 제한은 이어져요. 삭제는 되돌릴 수 없어요.'
+    :p.name+'의 캐릭터와 저장된 게임 진도, 사용 기록을 모두 지워요. 되돌릴 수 없어요.';
+  profileAction('캐릭터 삭제',deleteDescription,'캐릭터 삭제 확인',()=>{
+    const result=deleteProfile(p.id);
+    if(!result){toast('캐릭터를 지우지 못했어요. 잠시 후 다시 해 주세요.');return}
+    if(result==='welcome'){location.reload();return}
+    toast(p.name+'의 캐릭터를 지웠어요.');
+    viewing=null;render();
+  });
+  progress.append(profileActions);
+  body.append(progress);
+
   // 7일 막대그래프
   const week=section('최근 7일 놀이 시간');
   const maxSec=Math.max(60*10,...days.map(d=>u.days[d.key]?.total??0));
@@ -362,23 +403,6 @@ function render(){
   backup.append(actions);
   body.append(backup);
 
-  // 플레이어 삭제
-  const danger=section('플레이어 지우기');
-  if(profiles.length<2){
-    danger.append(el('p','parent-hint','플레이어가 한 명뿐이라 지울 수 없어요.'));
-  }else{
-    danger.append(el('p','parent-hint',p.avatar+' '+p.name+'의 보석, 왕국, 별, 진도, 사용 기록이 모두 지워지고 되돌릴 수 없어요.'));
-    const del=el('button','parent-danger','🗑️ '+p.name+' 지우기');del.type='button';
-    let armed=false;
-    del.onclick=()=>{
-      if(!armed){armed=true;del.textContent='정말 지울까요? 한 번 더 누르면 지워져요';del.classList.add('armed');return}
-      if(!deleteProfile(p.id)){toast('컴퓨터가 생각 중이에요. 잠시 후 다시 해 주세요.');return}
-      toast(p.name+' 기록을 지웠어요.');
-      viewing=null;render();
-    };
-    danger.append(del);
-  }
-  body.append(danger);
 }
 
 // ---------- 백업 ----------

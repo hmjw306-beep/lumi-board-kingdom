@@ -14,7 +14,16 @@
 .lumi-wear>img{display:block}
 .lumi-wear .wear-hat,.lumi-wear .wear-pet{position:absolute;line-height:1;pointer-events:none;filter:drop-shadow(0 3px 4px #0007)}
 .lumi-wear .wear-hat{top:-6%;left:57%;width:27%;transform:translateX(-50%) rotate(12deg)}
-.lumi-wear .wear-pet{bottom:-2%;right:-16%;width:36%;animation:pet-bob 2.4s ease-in-out infinite}
+.lumi-wear .wear-hat[data-item]{filter:drop-shadow(0 1px 2px #43305255)}
+.lumi-wear .wear-hat[data-item=flower]{left:30%;top:12%;width:19%;transform:translateX(-50%) rotate(-14deg)}
+.lumi-wear .wear-hat[data-item=ribbon]{left:33%;top:4%;width:24%;transform:translateX(-50%) rotate(-20deg)}
+.lumi-wear .wear-hat[data-item=star]{left:31%;top:7%;width:20%;transform:translateX(-50%) rotate(-12deg)}
+.lumi-wear .wear-hat[data-item=tophat]{left:45%;top:-11%;width:33%;transform:translateX(-50%) rotate(-8deg)}
+.lumi-wear .wear-hat[data-item=crown]{left:46%;top:-1%;width:28%;transform:translateX(-50%) rotate(-6deg)}
+.lumi-wear .clay-wardrobe-item{display:block;width:100%;height:auto}
+.lumi-wear .wear-pet{bottom:-1%;right:-16%;width:42%;filter:drop-shadow(0 2px 2px #43305250);animation:pet-bob 2.4s ease-in-out infinite}
+.lumi-wear .wear-pet:is([data-item=unicorn],[data-item=babydragon]){width:46%}
+.lumi-wear .wear-pet[data-item=chick]{width:36%}
 @keyframes pet-bob{50%{transform:translateY(-6%)}}
 
 /* 로비 입구: 내 왕국 문 */
@@ -107,17 +116,35 @@
   .shop-card strong{font-size:13px}
   .shop-card button{min-height:38px;font-size:13px;padding:4px}
 }
-.dress-stage{position:sticky;top:10px}
+.dress-stage{position:sticky;top:10px;z-index:2}
 .shop-card.worn{border-color:#8fe3ef;box-shadow:0 0 16px #63e1f444}
 .shop-card button:disabled{cursor:default;opacity:1;background:#0e2119}
 
-.kingdom-panel[data-panel=dress]:not([hidden]){display:grid;grid-template-columns:minmax(140px,240px) 1fr;gap:18px;align-items:start}
-.dress-stage{display:grid;place-items:center;padding:16px 26px 10px 10px;border-radius:18px;background:radial-gradient(circle at 50% 40%,#3d5f4c,#13291f 70%);border:1px solid #d0b17a44}
-.dress-stage .lumi-wear{width:100%;max-width:190px}
+.kingdom-panel[data-panel=dress]:not([hidden]){display:grid;grid-template-columns:clamp(200px,24vw,300px) minmax(0,1fr);gap:18px;align-items:start}
+#kingdomView:has(>[data-panel=dress]:not([hidden]))>:is(.kingdom-scene,.kingdom-weekly,.kingdom-family){display:none}
+.dress-stage{display:grid;gap:6px;padding:8px;border-radius:18px;border:1px solid #bacbe0;text-align:center}
+.dress-landscape{display:grid;place-items:center;min-width:0;overflow:hidden;padding:16px 22% 10px 9%;border-radius:13px;
+ background:radial-gradient(ellipse 38% 16% at 15% 25%,#fff9 0 44%,transparent 47%),radial-gradient(ellipse 52% 30% at 74% 88%,#a3cc91 0 70%,transparent 71%),linear-gradient(#bbdaf0,#e9f5fa 66%,#c4dfa5 67%,#a8ce94)}
+.dress-stage .lumi-wear{width:100%;max-width:250px}
 .dress-stage img{width:100%;height:auto}
+.dress-stage [data-dress-worn]{margin:0;font-size:.86rem;font-weight:700}
+.dress-stage [data-dress-preview]:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:5px 8px;font-size:.8rem;font-weight:700}
+.dress-stage [data-dress-reset]{min-height:38px;padding:3px 10px}
+.dress-shop .shop-grid{grid-template-columns:repeat(auto-fit,minmax(128px,1fr));align-items:stretch}
+html body #kingdomView [data-panel=dress] .shop-card.worn{border:2px solid #51815a;background:#f1faef}
+html body #kingdomView .shop-card .dress-worn-badge{color:#265637;background:#deefd9;border-radius:999px;padding:2px 7px;font-size:.72rem;font-weight:700}
+html body #kingdomView .shop-card button.shop-icon{display:grid;place-items:center;border:1px solid transparent;background:transparent;box-shadow:none;padding:0;min-height:44px}
+html body #kingdomView .shop-card button.shop-icon:is(:focus-visible,[aria-pressed=true]){outline:2px solid #65518b;outline-offset:1px}
+html body #kingdomView .dress-shop .shop-card.locked{opacity:1}
 .dress-shop h3{margin:4px 0 8px;color:#ffe3a8;font-size:17px}
 .dress-shop h3:not(:first-child){margin-top:16px}
-@media(max-width:600px){.kingdom-panel[data-panel=dress]:not([hidden]){grid-template-columns:1fr}.dress-stage .lumi-wear{max-width:140px}}
+@media(max-width:680px){
+ .kingdom-panel[data-panel=dress]:not([hidden]){grid-template-columns:1fr;gap:9px}
+ .dress-stage{top:0;box-shadow:0 5px 12px #29384d26}
+ .dress-landscape{padding:7px 0 3px}
+ .dress-stage .lumi-wear{width:104px}
+ .dress-shop .shop-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+}
 
 /* 프로필 */
 .profile-menu{width:min(520px,94vw)}
@@ -367,6 +394,7 @@
 .art{display:block;overflow:visible}
 .plot .art{width:1.45em;height:1.45em}
 .shop-card .shop-icon .art{width:68px;height:68px;margin:0 auto}
+.shop-card .shop-icon .clay-wardrobe-item{display:block;width:76px;height:76px;margin:0 auto;object-fit:contain;border-radius:12px}
 .room-doors .kingdom-door>.door-scene{display:flex;align-items:flex-end;width:auto}
 .kingdom-door .door-scene .art{flex:none;width:44px;height:44px;margin-right:-8px;filter:drop-shadow(0 2px 2px #0005)}
 .lumi-wear .wear-hat .art,.lumi-wear .wear-pet .art{width:100%;height:auto}
@@ -380,6 +408,7 @@
 @keyframes cloud-drift{to{transform:translateX(900%)}}
 .scene-hill.front::after{content:'';position:absolute;left:38%;top:0;width:14%;height:60%;background:linear-gradient(#e9cf98,#d6b679);clip-path:polygon(40% 0,60% 0,100% 100%,0 100%);opacity:.75}
 @media(max-width:600px){.shop-card .shop-icon .art{width:50px;height:50px}.kingdom-door .door-scene .art{width:34px;height:34px}}
+@media(max-width:600px){.shop-card .shop-icon .clay-wardrobe-item{width:58px;height:58px}}
 @media(prefers-reduced-motion:reduce){.kingdom-scene::before,.kingdom-scene::after{animation:none;left:8%}.kingdom-scene::after{left:30%}}
 /* ---------- 루미 음성 안내 · 게임 정보 ---------- */
 .voice-replay{flex:none;display:grid;place-items:center;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;font-size:20px;line-height:1;border-color:#eac6794f;background:#0b1c15}

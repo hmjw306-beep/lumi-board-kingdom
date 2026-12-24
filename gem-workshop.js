@@ -233,6 +233,12 @@ export function chooseWorkshopMove(state,level,random=Math.random){
     }
     return {s:-9,why:'할 수 있는 행동이 없어 넘겼어요.'};
   }
+  // 입문은 자주 아무 행동이나 하고, 기본은 가끔 그래요.
+  if(random()<([.55,.2,0][level]??0)){
+    const easy=moves.filter(move=>move.kind==='take'&&total(me.tokens)+move.gems.length<=HAND_LIMIT||move.kind==='buy'&&!cardById(move.id).points);
+    const move=(easy.length?easy:moves)[Math.floor(random()*(easy.length||moves.length))];
+    return {move,why:score(move).why};
+  }
   const noise=[4,1.2,.05][level]??1;
   return moves.map(move=>{const {s,why}=score(move);return {move,why,v:s+random()*noise}}).sort((a,b)=>b.v-a.v)[0];
 }
@@ -286,7 +292,7 @@ const RULES=[
 
 export function makeGemWorkshop(root){
   const save=slot('workshop');
-  let state, timer, level=0, picked=[], lastComputer='', hintOn=false;
+  let state, timer, level=0, picked=[], lastComputer='', hintOn=false, noblesOpen=null, rivalOpen=false;
   // 처음 하는 아이는 입문 첫 판에서 루미가 매 차례 추천 행동을 알려 줘요.
   const guideKey=slot('workshop-guided');
   const guided=()=>level===0&&!guideKey.read();
@@ -295,9 +301,31 @@ export function makeGemWorkshop(root){
   const select=make('select');
   levelNames.forEach((name,i)=>select.add(new Option(name,i)));
   levelLabel.append(select);
-  const fresh=()=>{clearTimeout(timer);level=Number(select.value);state=createWorkshop();picked=[];lastComputer='';render()};
+  const fresh=()=>{clearTimeout(timer);sheet.close();level=Number(select.value);state=createWorkshop();picked=[];lastComputer='';render()};
   const hintButton=button('루미 힌트',()=>{hintOn=!hintOn;render()});
   hintButton.classList.add('sp-hint-button');
+  // 넓은 화면에서는 카드를 누르면 크게 떠서 거기서 사거나 예약해요.
+  const roomy=()=>document.body.classList.contains('play');
+  const sheet=make('dialog','','game-menu sp-sheet');
+  sheet.onclick=e=>{if(e.target===sheet)sheet.close()};
+  function openCard(id,reserved){
+    const moves=state.turn===0&&!state.done&&!state.pending?workshopMoves(state):[];
+    const card=cardById(id),me=state.players[0];
+    const view=cardView(id,moves,{reserved,large:true});
+    const lack=COLORS.map(i=>[i,Math.max(0,card.cost[i]-me.bonus[i]-me.tokens[i])]).filter(([,n])=>n);
+    const can=moves.some(m=>m.kind==='buy'&&m.id===id);
+    const say=state.turn!==0?'컴퓨터 차례예요. 조금만 기다려요.':can?(lack.length?'황금으로 모자란 만큼 내고 살 수 있어요!':'지금 살 수 있어요!')
+      :'더 필요해요: '+lack.map(([i,n])=>label(i)+' '+n+'개').join(', ')+(me.tokens[GOLD]?' (황금 '+me.tokens[GOLD]+'개로 대신 낼 수 있어요)':'');
+    const info=make('div','','sp-sheet-info');
+    info.append(make('h2',nameOf(card)),make('p',(card.points?card.points+'점 · ':'')+label(card.color)+' 할인 +1','sp-sheet-gain'),
+      make('p',say,'sp-sheet-say'+(can?' ready':'')),view.querySelector('.sp-actions'));
+    view.querySelector('h4')?.remove();view.querySelector('.sp-need')?.remove();
+    const close=button('닫기',()=>sheet.close());close.className='sp-sheet-close';
+    info.append(close);
+    sheet.setAttribute('aria-label',nameOf(card));
+    sheet.replaceChildren(view,info);
+    if(!sheet.open)sheet.showModal();
+  }
   tools.append(levelLabel,button('새 게임',fresh),hintButton);
   const rules=make('details','','workshop-rules sp-rules');
   rules.append(make('summary','규칙 보기'));
@@ -307,7 +335,7 @@ export function makeGemWorkshop(root){
   const hintBox=make('div','','sp-hint-box');hintBox.setAttribute('aria-live','polite');hintBox.hidden=true;
   const table=make('div','','sp-table');
   root.classList.add('sp-root');
-  root.append(tools,rules,status,computer,hintBox,table);
+  root.append(tools,rules,status,computer,hintBox,table,sheet);
   const resume=save.read();
   level=resume?.level??0;select.value=String(level);
   const fits=resume?.state?.v===2;
@@ -321,6 +349,7 @@ export function makeGemWorkshop(root){
   }
   function play(move){
     if(state.turn!==0||state.done||!applyWorkshopMove(state,move))return;
+    sheet.close();
     sound(move.kind==='buy');picked=[];hintOn=false;
     if(state.lastNoble!=null&&state.players[0].nobles.includes(state.lastNoble))setTimeout(()=>playSfx('goal'),250);
     render();
@@ -351,7 +380,7 @@ export function makeGemWorkshop(root){
       // 컴퓨터를 이기면 별 1개, 3점 차 이상 2개, 6점 차 이상 3개예요.
       reward:{level:level+1,id:'workshop',stars:w===0?1+(a.points-b.points>=3)+(a.points-b.points>=6):0}});
   }
-  function cardView(id,moves,{reserved=false,mine=true}={}){
+  function cardView(id,moves,{reserved=false,mine=true,large=false}={}){
     const card=cardById(id);
     const me=state.players[0];
     const box=make('article','','sp-card tier'+card.tier);
@@ -376,11 +405,18 @@ export function makeGemWorkshop(root){
     box.append(art,make('h4',nameOf(card)),cost);
     if(mine){
       const gap=shortfall(me,card);
-      box.append(make('p',buy?'살 수 있어요':'보석 '+gap+'개 부족','sp-need'+(buy?' ready':'')));
+      // 글자를 줄여요: 살 수 있는 카드만 '살 수 있어요', 1~2개 모자란 카드만 '조금만 더'를 보여 주고 나머지는 비워 둬요.
+      if(buy)box.append(make('p','살 수 있어요!','sp-need ready'));
+      else if(gap<=2)box.append(make('p','보석 '+gap+'개만 더','sp-need near'));
       const actions=make('div','','sp-actions');
       actions.append(button('구매',()=>play(buy),!buy));
       if(!reserved)actions.append(button('예약',()=>play(reserve),!reserve));
       box.append(actions);
+    }
+    if(mine&&!large){
+      box.tabIndex=0;
+      box.onclick=e=>{if(roomy()&&!e.target.closest('button'))openCard(id,reserved)};
+      box.onkeydown=e=>{if(roomy()&&e.target===box&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openCard(id,reserved)}};
     }
     box.setAttribute('aria-label',nameOf(card)+' · '+card.points+'점 · '+label(card.color)+' 보너스 · 비용 '+COLORS.filter(i=>card.cost[i]).map(i=>label(i)+' '+card.cost[i]).join(', '));
     return box;
@@ -396,10 +432,21 @@ export function makeGemWorkshop(root){
     return tile;
   }
   function playerView(p,i,moves){
-    const panel=make('section','','sp-player'+(state.turn===i&&!state.done?' active':''));
-    panel.append(make('h3',(i===0?'내 공방':'컴퓨터 공방')+' · '+p.points+' / '+WIN+'점'));
-    panel.append(make('p','보석 '+total(p.tokens)+' / '+HAND_LIMIT,'sp-label'),gemRow(p.tokens));
-    panel.append(make('p','할인 보너스 (산 카드 '+p.cards.length+'장)','sp-label'),gemRow([...p.bonus,0],{colors:COLORS}));
+    // 컴퓨터 공방은 점수만 한 줄로 보여 주고, 눌러야 자세히 펼쳐져서 아래 금고 띠가 카드를 덜 가려요.
+    const panel=make(i===0?'section':'details','','sp-player'+(i===1?' rival':'')+(state.turn===i&&!state.done?' active':''));
+    if(i===1){
+      panel.open=Boolean(rivalOpen);
+      panel.ontoggle=()=>{rivalOpen=panel.open};
+      const head=make('summary','','');
+      head.append(make('h3','컴퓨터 공방 · '+p.points+' / '+WIN+'점'),make('small','보석 '+total(p.tokens)+'개 · 카드 '+p.cards.length+'장 · 눌러서 보기','sp-label'));
+      panel.append(head);
+    }else panel.append(make('h3','내 공방 · '+p.points+' / '+WIN+'점'));
+    // 가진 보석과 할인 보너스를 한 줄로: 보석 개수 옆에 산 카드 할인을 '+1'처럼 작게 붙여요.
+    panel.append(make('p','보석 '+total(p.tokens)+' / '+HAND_LIMIT+' · 산 카드 '+p.cards.length+'장 (+는 할인)','sp-label'));
+    const row=gemRow(p.tokens);
+    row.classList.add('sp-holdings');
+    [...row.children].forEach((c,k)=>{if(k<5&&p.bonus[k])c.append(make('em','+'+p.bonus[k],'sp-bonus'))});
+    panel.append(row);
     if(p.nobles.length)panel.append(make('p','귀족 '+p.nobles.map(n=>NOBLES[n].name).join(', '),'sp-label'));
     if(p.reserved.length){
       panel.append(make('p','예약 카드 '+p.reserved.length+' / '+MAX_RESERVED,'sp-label'));
@@ -470,8 +517,13 @@ export function makeGemWorkshop(root){
       for(const m of moves)row.append(button(NOBLES[m.id].name+' 맞이하기',()=>play(m)));
       box.append(row);table.append(box);
     }
-    const nobles=make('section','','sp-nobles');
-    nobles.append(make('h3','귀족'));
+    // 귀족은 접어 둘 수 있어요. 처음(입문)에는 펼쳐 두고, 한 번 접거나 펴면 그대로 기억해요.
+    const nobles=make('details','','sp-nobles');
+    nobles.open=roomy()||(noblesOpen??level===0);
+    nobles.ontoggle=()=>{if(!roomy())noblesOpen=nobles.open};
+    const ntitle=make('summary','','');
+    ntitle.append(make('h3','귀족 '+state.nobles.length+'명'),make('small','할인 보너스를 모으면 찾아와 3점을 줘요','sp-label'));
+    nobles.append(ntitle);
     const nrow=make('div','','sp-noble-row');
     state.nobles.forEach(id=>nrow.append(nobleView(id)));
     if(!state.nobles.length)nrow.append(make('p','모든 귀족이 떠났어요'));

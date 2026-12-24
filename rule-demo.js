@@ -41,6 +41,14 @@ const examples = {
   },
 };
 
+// 대국판과 같은 점토 말 그림을 써요.
+const CLAY={'♟':[0,1],'♜':[1,1],'♞':[2,1],'♝':[3,1],'♛':[4,1],'♚':[5,1],'♙':[0,0],'♖':[1,0],'♘':[2,0],'♗':[3,0],'♕':[4,0],'♔':[5,0]};
+export function clayPiece(node,label){
+  const at=CLAY[label];
+  node.classList.toggle('clay-piece',Boolean(at));
+  node.textContent=at?'':label;
+  node.style.backgroundPosition=at?at[0]*20+'% '+at[1]*100+'%':'';
+}
 export function mountRuleDemo(container,game,index){
   const example=examples[game]?.[index];
   if(!example)return ()=>{};
@@ -62,7 +70,9 @@ export function mountRuleDemo(container,game,index){
   const target=add('span','rule-target',board);
   const tokens=pieces.map(([label,x,y])=>{
     const token=add('span','rule-token',board);
-    token.textContent=label;
+    clayPiece(token,label);
+    if('楚卒'.includes(label))token.classList.add('side-cho');
+    else if('漢兵'.includes(label))token.classList.add('side-han');
     if(label==='●')token.classList.add('rule-black');
     if(label==='○')token.classList.add('rule-white');
     position(token,x,y);
@@ -78,7 +88,7 @@ export function mountRuleDemo(container,game,index){
   function reset(){
     stop();cursor=0;target.hidden=true;
     tokens.forEach((token,i)=>{
-      token.textContent=pieces[i][0];
+      clayPiece(token,pieces[i][0]);
       token.classList.remove('rule-jump');
       position(token,pieces[i][1],pieces[i][2]);
       token.hidden=pieces[i][2]<0;
@@ -94,7 +104,7 @@ export function mountRuleDemo(container,game,index){
       token.hidden=false;
       token.classList.toggle('rule-jump',effect==='jump');
       position(token,x,y);
-      if(effect==='promote')token.textContent=captured;
+      if(effect==='promote')clayPiece(token,captured);
     }
     if(effect==='take')capturedTimer=setTimeout(()=>{tokens[captured].hidden=true},420);
     description.textContent=line;

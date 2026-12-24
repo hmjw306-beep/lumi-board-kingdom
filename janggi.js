@@ -1,10 +1,16 @@
 import {matte} from './clay-3d.js';
+import {octagon,disc,softShadow} from './clay-pieces.js';
 import {clayBoard} from './game-stage.js';
 import {janggiMoves, inJanggiCheck} from './janggi-rules.js';
 import * as T from 'three';
 
 const back=['車','馬','象','士','','士','象','馬','車'];
 const spacing=.88;
+// 단계마다 [가볍게 둘 확률, 평소 실력]이에요.
+export const janggiPlan=[[.75,1],[.6,1],[.5,2],[.45,3],[.38,4],[.3,5],[.22,6],[.12,8],[.05,9],[0,10]];
+// 말 점수. 낮은 단계에서는 이만큼 앞서면 바로 이겨요.
+const worth={'車':13,'包':7,'馬':5,'象':3,'士':3,'卒':2,'兵':2};
+export const janggiLead=level=>level<1?0:level<=3?15:level<=6?25:0;
 export function createJanggiBoard(wood) {
   const root=new T.Group(), layer=new T.Group();
   root.add(layer);
@@ -21,8 +27,16 @@ export function createJanggiBoard(wood) {
   for(let x=0;x<9;x++)line(x,0,x,9);
   for(let y=0;y<10;y++)line(0,y,8,y);
   for(const y of [0,7]){line(3,y,5,y+2);line(5,y,3,y+2)}
-  const bodyGeometry=new T.CylinderGeometry(.374,.38,.23,8);
-  const sides=[null,matte(0x138357),matte(0xbf3731)];
+  // 실제 장기알처럼 왕은 크고, 졸·병과 사는 작아요.
+  const SIZES={'楚':[.425,.27],'漢':[.425,.27],'士':[.32,.2],'卒':[.32,.2],'兵':[.32,.2]},NORMAL=[.375,.235];
+  const bodies=new Map(),sizeOf=name=>SIZES[name]??NORMAL;
+  function bodyOf(name){
+    const [r,h]=sizeOf(name);
+    if(!bodies.has(r))bodies.set(r,{body:octagon(r,h),top:disc(r*.83),shade:new T.PlaneGeometry(r*2.75,r*2.75).rotateX(-Math.PI/2),h});
+    return bodies.get(r);
+  }
+  const shadow=softShadow();
+  const sides=[null,matte(0x4c9f74),matte(0xd2615a)];
   const faces=new Map();
   const ring=new T.Mesh(new T.RingGeometry(.36,.43,8),new T.MeshBasicMaterial({color:0x583580,side:T.DoubleSide}));
   ring.rotation.x=-Math.PI/2;
@@ -30,27 +44,27 @@ export function createJanggiBoard(wood) {
   const lastMark=new T.Mesh(new T.RingGeometry(.41,.46,8),new T.MeshBasicMaterial({color:0x70400e}));
   lastMark.rotation.x=-Math.PI/2;
   root.add(lastMark);
-  let grid,turn,selected,history,landing,winner,resultReason;
+  let grid,turn,selected,history,landing,winner,resultReason,mercy=0;
+  const points=side=>grid.reduce((sum,piece)=>sum+(piece?.side===side?worth[piece.name]??0:0),0);
   function face(name,side){
     const key=side+name;
     if(faces.has(key))return faces.get(key);
-    const c=document.createElement('canvas');c.width=c.height=128;
-    const ctx=c.getContext('2d');
-    const enamel=ctx.createRadialGradient(48,38,5,64,64,66);
-    enamel.addColorStop(0,'#fffbed');enamel.addColorStop(.76,'#f7e4b5');
-    enamel.addColorStop(.91,'#e5c58b');enamel.addColorStop(1,'#97591e');
+    const c=document.createElement('canvas');c.width=c.height=256;
+    const ctx=c.getContext('2d');ctx.scale(2,2);
+    const enamel=ctx.createRadialGradient(56,50,8,64,64,64);
+    enamel.addColorStop(0,'#fffaf0');enamel.addColorStop(.82,'#fdeed2');enamel.addColorStop(1,'#efd6a8');
     ctx.fillStyle=enamel;ctx.fillRect(0,0,128,128);
     ctx.strokeStyle=ctx.fillStyle=side===1?'#005737':'#a2141c';
 
-    ctx.lineWidth=6;ctx.beginPath();ctx.arc(64,64,60,0,Math.PI*2);ctx.stroke();
+    ctx.lineWidth=3;ctx.beginPath();ctx.arc(64,64,58,0,Math.PI*2);ctx.stroke();
     ctx.font='900 121px "Apple SD Gothic Neo","Noto Sans CJK KR",sans-serif';
     const m=ctx.measureText(name);
     const w=m.actualBoundingBoxRight+m.actualBoundingBoxLeft,h=m.actualBoundingBoxAscent+m.actualBoundingBoxDescent;
-    ctx.translate(64,64);ctx.scale(95/(w||121),95/(h||121));
+    ctx.translate(64,64);ctx.scale(82/(w||121),82/(h||121));
     const x=(m.actualBoundingBoxLeft-m.actualBoundingBoxRight)/2,y=(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2;
     ctx.lineWidth=3;ctx.strokeText(name,x,y);ctx.fillText(name,x,y);
     const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=4;
-    const material=new T.MeshStandardMaterial({map:texture,roughness:.94});
+    const material=new T.MeshStandardMaterial({map:texture,roughness:.95,envMapIntensity:.1});
     faces.set(key,material);
     return material;
   }
@@ -68,8 +82,10 @@ export function createJanggiBoard(wood) {
     grid.forEach((p,i)=>{
       if(!p)return;
       const [x,z]=position(i%9,Math.floor(i/9));
-      const piece=new T.Mesh(bodyGeometry,[sides[p.side],face(p.name,p.side),sides[p.side]]);
-      piece.position.set(x,.17,z);piece.castShadow=piece.receiveShadow=true;layer.add(piece);
+      const kind=bodyOf(p.name),piece=new T.Group(),body=new T.Mesh(kind.body,sides[p.side]),top=new T.Mesh(kind.top,face(p.name,p.side));
+      body.castShadow=body.receiveShadow=true;top.position.y=kind.h/2+.004;top.receiveShadow=true;piece.add(body,top);
+      piece.userData.rest=.056+kind.h/2;piece.position.set(x,piece.userData.rest,z);layer.add(piece);
+      const shade=new T.Mesh(kind.shade,shadow);shade.position.set(x-.03,.0625,z+.045);layer.add(shade);
       if(i===played)landing=piece;
     });
   }
@@ -89,6 +105,8 @@ export function createJanggiBoard(wood) {
   return {
     root,reset,pointAt(x,y){const [px,pz]=position(x,y);return {x:px,z:pz}},get turn(){return turn},get winner(){return winner},
     get resultReason(){return resultReason},
+    set mercy(lead){mercy=lead},get mercy(){return mercy},
+    get points(){return [points(1),points(2)]},
     get lastDestination(){return lastDestination()},
     snapshot(){return {grid,turn,history,winner,resultReason}},
     restore(saved){
@@ -97,8 +115,8 @@ export function createJanggiBoard(wood) {
       ({grid,turn,history,winner,resultReason=''}=saved);
       draw();
     },
-    computerPoint(level){
-      const value={'車':13,'包':7,'馬':5,'象':3,'士':3,'卒':2,'兵':2};
+    computerPoint(stage){
+      const value=worth,[loose,level]=janggiPlan[stage-1];
       const strength=(level-1)/9;
       const noise=9*(1-strength)**2+.08;
       const candidates=[];
@@ -115,6 +133,14 @@ export function createJanggiBoard(wood) {
           candidates.push({from,to,position,score,check});
         }
       });
+      if(candidates.length&&Math.random()<loose){
+        // 가볍게 두는 수: 큰 말을 잡을 수 있어도 지나칠 때가 많아요.
+        const quiet=candidates.filter(({to})=>(value[grid[to]?.name]??0)<3);
+        const {from,to}=(quiet.length?quiet:candidates)[Math.floor(Math.random()*(quiet.length||candidates.length))];
+        selected=from;
+        const [x,z]=position(to%9,Math.floor(to/9));
+        return {x,z};
+      }
       candidates.sort((a,b)=>b.score-a.score);
       const finalists=candidates.slice(0,Math.max(1,level-1));
       for(const candidate of finalists){
@@ -185,13 +211,15 @@ export function createJanggiBoard(wood) {
         const repeats=history.filter(prior=>prior.turn===turn&&prior.grid.every((piece,i)=>
           piece?.name===grid[i]?.name&&piece?.side===grid[i]?.side)).length;
         if(repeats>=2){winner=3;resultReason='같은 배치와 차례가 세 번 나왔어요.';}
+        // 컴퓨터까지 두고 나서도 크게 앞서면 승리로 마쳐요.
+        else if(mercy&&turn===1&&points(1)-points(2)>=mercy){winner=1;resultReason='말 점수가 '+mercy+'점 넘게 앞섰어요.';}
       }
       return {played:true,captured,check,jump,to:i,from:history.at(-1).from};
     },
     undo(){const prior=history.pop();if(!prior)return false;({grid,turn}=prior);selected=null;winner=0;resultReason='';draw();return true},
     positionLanding({x,z,height,lean}){
       if(!landing)return;
-      landing.position.set(x,.17+height,z);
+      landing.position.set(x,landing.userData.rest+height,z);
       landing.rotation.x=lean;
     },
   };
